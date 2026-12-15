@@ -38,7 +38,7 @@ export function renderSeoLegalShell(html: string, pathname: string): string {
   }
 
   const links = pathname === "/"
-    ? `<a href="https://physiofreiheit.de/">Physio Freiheit</a><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a>`
+    ? `<a href="https://physiofreiheit.de/">Physio Freiheit</a><a href="/praxis-wachstumsplan">Praxis-Wachstumsplan</a><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a>`
     : `<a href="${ORIGIN}/">Kostenlose Inhalte für Praxisinhaber</a>${pathname === "/impressum"
       ? `<a href="/datenschutz">Datenschutz</a>`
       : `<a href="/impressum">Impressum</a>`}`;

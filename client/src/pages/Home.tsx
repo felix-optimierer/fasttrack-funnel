@@ -5,7 +5,7 @@ import { SEO_CONFIG } from "@/lib/seo-config";
 import { useLocation } from "wouter";
 import { ASSETS } from "@/lib/site";
 import { Logo, GoldButton, TripleSeals, Footer } from "@/components/funnel";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowRight, ExternalLink, ListChecks } from "lucide-react";
 import { SelbstzahlerReportPreview } from "@/components/SelbstzahlerReportPreview";
 import { usePageView } from "@/hooks/usePageView";
 
@@ -15,6 +15,13 @@ const EXIT_PLAN_MOCKUP = "/manus-storage/exit-plan-mockup_be5b5130.webp";
 const TRAUMWEBSEITE_MOCKUP = "/manus-storage/traumwebseite-mockup_2e12bd15.webp";
 
 const OFFERS = [
+  {
+    title: "Dein Praxis-Wachstumsplan",
+    description: "Finde deinen ersten Engpass, drei nächste Hebel und deinen persönlichen 30-Tage-Startplan für mehr Gewinn bei weniger Behandlungsstunden.",
+    cta: "Kostenlosen Wachstumsplan erstellen",
+    href: "/praxis-wachstumsplan",
+    mockup: null,
+  },
   {
     title: "Deine Traumwebseite in 60 Minuten",
     description:
@@ -80,7 +87,7 @@ export default function Home() {
         </h1>
 
         {/* Kostenlose Inhalte */}
-        <div className="mx-auto mt-8 grid w-full max-w-5xl gap-6 md:mt-12 md:grid-cols-2 xl:max-w-7xl xl:grid-cols-4">
+        <div className="mx-auto mt-8 grid w-full max-w-5xl gap-6 md:mt-12 md:grid-cols-2 xl:max-w-7xl xl:grid-cols-3">
           {OFFERS.map((offer) => (
             <div
               key={offer.href}
@@ -95,7 +102,7 @@ export default function Home() {
                   height={768}
                   loading="lazy"
                   className="max-h-full w-auto object-contain drop-shadow-lg transition group-hover:scale-[1.03]"
-                /> : <SelbstzahlerReportPreview compact />}
+                /> : offer.href === "/praxis-wachstumsplan" ? <div className="flex h-44 w-full max-w-56 flex-col items-start rounded-lg border border-gold/40 bg-gradient-to-br from-navy to-navy-deep p-5 text-left shadow-xl"><ListChecks className="mb-3 h-7 w-7 text-gold" /><span className="text-xs font-bold uppercase tracking-wider text-gold">Deine Praxis. Dein Plan.</span><span className="mt-2 text-lg font-bold">Ziel → Engpass → Umsetzung</span><span className="mt-3 text-xs text-muted-foreground">3 Hebel · 30 Tage · Kostenlos</span></div> : <SelbstzahlerReportPreview compact />}
               </div>
 
               {/* Text */}

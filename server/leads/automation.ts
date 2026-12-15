@@ -9,7 +9,7 @@
  */
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-export type FunnelType = "ki-report" | "exit-plan" | "traumwebseite" | "selbstzahler";
+export type FunnelType = "ki-report" | "exit-plan" | "traumwebseite" | "selbstzahler" | "praxis-wachstumsplan";
 
 export interface LeadData {
   firstName: string;
@@ -31,12 +31,20 @@ export interface LeadData {
   browser?: string;
   ipAddress?: string;
   userAgent?: string;
+  /** Qualification summary only; never an access token or private raw guide. */
+  contextNote?: string;
+  /** Optional bound for the dedicated growth-plan worker; legacy callers unchanged. */
+  requestSignal?: AbortSignal;
 }
 
 export interface AutomationResult {
   klicktipp: { success: boolean; error?: string; skipped?: boolean };
   salesSuite: { success: boolean; error?: string; contactId?: string; dealId?: string };
   makeWebhook: { success: boolean; error?: string; skipped?: boolean };
+}
+
+async function leadFetch(lead: LeadData, input: string, init?: RequestInit) {
+  return fetch(input, { ...init, ...(lead.requestSignal ? { signal: lead.requestSignal } : {}) });
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -62,6 +70,7 @@ const FUNNEL_DISPLAY: Record<FunnelType, string> = {
   "exit-plan": "LM_Exit-Plan",
   "traumwebseite": "VSL_Traumwebseite",
   "selbstzahler": "Selbstzahler",
+  "praxis-wachstumsplan": "Praxis-Wachstumsplan",
 };
 
 // Automation Make webhooks use env vars; Admin channel webhooks are a separate forwarding path.
@@ -70,6 +79,7 @@ const MAKE_WEBHOOK_ENV: Record<FunnelType, string> = {
   "ki-report": "MAKE_WEBHOOK_KI_REPORT",
   "exit-plan": "MAKE_WEBHOOK_EXIT_PLAN",
   "selbstzahler": "MAKE_WEBHOOK_SELBSTZAHLER",
+  "praxis-wachstumsplan": "MAKE_WEBHOOK_WACHSTUMSPLAN",
 };
 
 // ─── Phone Validation & Normalization ────────────────────────────────────────
@@ -153,10 +163,10 @@ export function validateEmail(email: string): boolean {
 
 // ─── KlickTipp Integration ──────────────────────────────────────────────────
 async function processKlickTipp(lead: LeadData): Promise<AutomationResult["klicktipp"]> {
-  if (lead.funnel === "selbstzahler") {
+  if (lead.funnel === "selbstzahler" || lead.funnel === "praxis-wachstumsplan") {
     // The generic signin request carries no funnel source. Do not silently subscribe to
     // another offer's follow-up or guess a tag, list, campaign, or download assignment.
-    const error = "KlickTipp skipped for selbstzahler: dedicated source/tag mapping is not configured";
+    const error = `KlickTipp skipped for ${lead.funnel}: dedicated source/tag mapping is not configured`;
     console.warn(`[LeadAutomation] ${error}`);
     return { success: false, skipped: true, error };
   }
@@ -178,7 +188,7 @@ async function processKlickTipp(lead: LeadData): Promise<AutomationResult["klick
       fields,
     };
 
-    const res = await fetch(`${KLICKTIPP_BASE}/subscriber/signin`, {
+    const res = await leadFetch(lead, `${KLICKTIPP_BASE}/subscriber/signin`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -218,7 +228,7 @@ async function processSalesSuite(
 
   try {
     // 1. Check if contact exists by email
-    const searchRes = await fetch(
+    const searchRes = await leadFetch(lead,
       `${SALESSUITE_BASE}/v1/contact/by-email?email=${encodeURIComponent(lead.email)}`,
       { headers: { "x-api-key": apiKey } }
     );
@@ -258,7 +268,7 @@ async function processSalesSuite(
         skipExistingContactPersonEmailCheck: true,
       };
 
-      const createRes = await fetch(`${SALESSUITE_BASE}/v1/contact/create`, {
+      const createRes = await leadFetch(lead, `${SALESSUITE_BASE}/v1/contact/create`, {
         method: "POST",
         headers,
         body: JSON.stringify(createBody),
@@ -272,7 +282,7 @@ async function processSalesSuite(
         console.error("[SalesSuite] Create contact error:", createRes.status, errText);
         // If 409 (email exists), try to find again
         if (createRes.status === 409) {
-          const retry = await fetch(
+          const retry = await leadFetch(lead,
             `${SALESSUITE_BASE}/v1/contact/by-email?email=${encodeURIComponent(lead.email)}`,
             { headers: { "x-api-key": apiKey } }
           );
@@ -301,7 +311,7 @@ async function processSalesSuite(
       if (lead.utmMedium) patchBody.utm_medium = lead.utmMedium;
       if (lead.utmCampaign) patchBody.utm_campaign = lead.utmCampaign;
 
-      await fetch(`${SALESSUITE_BASE}/v2/contact/${contactId}`, {
+      await leadFetch(lead, `${SALESSUITE_BASE}/v2/contact/${contactId}`, {
         method: "PATCH",
         headers,
         body: JSON.stringify(patchBody),
@@ -313,7 +323,7 @@ async function processSalesSuite(
     let hasActiveDealInPipeline = false; // Deal in Setter/Closer that is NOT in "Verkauft"
     let existingDealId: string | undefined;
 
-    const dealsRes = await fetch(
+    const dealsRes = await leadFetch(lead,
       `${SALESSUITE_BASE}/v1/deal/by-email?email=${encodeURIComponent(lead.email)}`,
       { headers: { "x-api-key": apiKey } }
     );
@@ -345,7 +355,7 @@ async function processSalesSuite(
         name: `${lead.firstName} ${lead.lastName} \u2013 ${FUNNEL_DISPLAY[lead.funnel]}`,
       };
 
-      const dealRes = await fetch(`${SALESSUITE_BASE}/v2/deal`, {
+      const dealRes = await leadFetch(lead, `${SALESSUITE_BASE}/v2/deal`, {
         method: "POST",
         headers,
         body: JSON.stringify(dealBody),
@@ -366,12 +376,17 @@ async function processSalesSuite(
     const noteDate = new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin" });
     let noteHtml = `<p>Hat sich am <strong>${noteDate}</strong> für den Funnel <strong>${FUNNEL_DISPLAY[lead.funnel]}</strong> von <strong>Bewegungsoptimierer</strong> eingetragen (Funnel: ${lead.funnel}).</p>`;
 
+    if (lead.contextNote) {
+      const escaped = lead.contextNote.replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;"}[c] ?? c));
+      noteHtml += `<p>${escaped}</p>`;
+    }
+
     // Append phone validation warning if number is invalid
     if (phoneResult && !phoneResult.isValid) {
       noteHtml += `<p>\u26a0\ufe0f <strong>Telefonnummer ung\u00fcltig:</strong> Die eingegebene Nummer \u201e${phoneResult.original}\u201c ${phoneResult.issue || "konnte nicht validiert werden"}. Bitte manuell pr\u00fcfen.</p>`;
     }
 
-    await fetch(`${SALESSUITE_BASE}/v1/note?${noteParam}`, {
+    await leadFetch(lead, `${SALESSUITE_BASE}/v1/note?${noteParam}`, {
       method: "POST",
       headers: { "x-api-key": apiKey, "Content-Type": "text/html" },
       body: noteHtml,
@@ -427,7 +442,7 @@ async function processMakeWebhook(lead: LeadData): Promise<AutomationResult["mak
       timestampDE: new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin" }),
     };
 
-    const res = await fetch(webhookUrl, {
+    const res = await leadFetch(lead, webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

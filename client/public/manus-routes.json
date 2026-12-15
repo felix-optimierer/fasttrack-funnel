@@ -91,6 +91,22 @@
     {
       "path": "/datenschutz",
       "title": "Datenschutz"
+    },
+    {
+      "path": "/praxis-wachstumsplan",
+      "title": "Praxis-Wachstumsplan"
+    },
+    {
+      "path": "/praxis-wachstumsplan/start",
+      "title": "Wachstumsplan erstellen"
+    },
+    {
+      "path": "/danke-praxis-wachstumsplan",
+      "title": "Wachstumsplan – Nächste Schritte"
+    },
+    {
+      "path": "/praxis-wachstumsplan/ergebnis",
+      "title": "Privater Praxis-Wachstumsplan"
     }
   ]
 }

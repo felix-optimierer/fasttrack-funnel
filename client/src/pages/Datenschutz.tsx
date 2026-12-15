@@ -15,7 +15,7 @@ export default function Datenschutz() {
             <div>
               <h1 className="text-2xl font-extrabold text-foreground">Datenschutz</h1>
               <p className="mt-2 font-semibold text-foreground">Bewegungsoptimierer GmbH</p>
-              <p className="text-xs text-muted-foreground">Stand: 23. Juli 2026</p>
+              <p className="text-xs text-muted-foreground">Stand: 16. Dezember 2026</p>
             </div>
 
             <p>
@@ -53,6 +53,15 @@ export default function Datenschutz() {
               <p>
                 Um Ihre Daten möglichst umfassend vor unerwünschten Zugriffen zu schützen, ergreifen wir technische und organisatorische Maßnahmen und setzen auf unserer Website ein Verschlüsselungsverfahren ein. Ihre Daten werden über das Internet mittels einer sogenannten TLS-Verschlüsselung von Ihrem Endgerät zu unserem Server und umgekehrt übertragen. TLS steht für „Transport Layer Security" und ist ein Verschlüsselungsprotokoll für die Datenübertragung im Internet. Sie erkennen eine bestehende Verschlüsselung in der Regel daran, dass das Schloss-Symbol in der Adressleiste Ihres Browsers geschlossen ist und die Adresse mit https:// beginnt.
               </p>
+            </section>
+
+            <section className="space-y-3" id="praxis-wachstumsplan">
+              <h2 className="text-lg font-bold text-foreground">Praxis-Wachstumsplan</h2>
+              <p>Für deinen angeforderten Praxis-Wachstumsplan verarbeiten wir Praxisangaben, wirtschaftliche Eingaben, deine Rolle, Namen, E-Mail-Adresse und WhatsApp-Nummer. Nach Eingabe deiner Website lesen wir öffentlich zugängliche Praxis-, Leistungs-, Team- und Impressumsseiten. Bitte nenne keine Patientendaten oder Gesundheitsdaten einzelner Personen.</p>
+              <p>Die Erstellung erfolgt regelbasiert und mit einer zusätzlichen KI-Erklärung über die serverseitige Manus-KI-Anbindung. Kontaktdaten und der private Zugriffsschlüssel werden nicht an das KI-Modell übermittelt. Deine Kontaktdaten, Quelle und eine kurze Qualifizierungszusammenfassung werden im bestehenden SalesSuite-CRM für die Bearbeitung deiner Anfrage dokumentiert.</p>
+              <p>Der angeforderte Planversand per WhatsApp erfolgt nur mit deiner ausdrücklich bestätigten Erlaubnis. Beim direkten Chat über WhatsApp werden die für deine Nachricht nötigen Angaben an WhatsApp/Meta übermittelt. Dabei kann eine Verarbeitung außerhalb der EU stattfinden. Informationen zu WhatsApp findest du unter <a href="https://www.whatsapp.com/legal/privacy-policy-eea" target="_blank" rel="noopener noreferrer" className="underline text-gold">WhatsApp-Datenschutz</a>. Der aktuelle Erstellungs- und Versandstatus wird auf der Dankeseite angezeigt.</p>
+              <p>Die angeforderte Erstellung und Bearbeitung deiner Anfrage erfolgt auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO. Für ausdrücklich gewünschte weitere Kontaktaufnahme verwenden wir die gesonderte Einwilligung gemäß Art. 6 Abs. 1 lit. a DSGVO. Ein Widerruf ist jederzeit über die oben angegebenen Kontaktwege möglich. Die Teilnahme setzt keine Newsletter- oder Werbeeinwilligung voraus.</p>
+              <p>Unvollständige Websiteanalyse-Vorgänge laufen nach einem Tag ab. Die vollständigen Antworten und privaten Planlinks laufen nach 30 Tagen ab; abgelaufene Vorgänge werden bei nachfolgenden Zugriffen auf die Ressource technisch bereinigt. Gesonderte CRM-Kontaktdaten bleiben nach den allgemeinen Aufbewahrungsregeln dieser Datenschutzerklärung gespeichert. Private Ergebnisse werden nicht indexiert; der Zugriff erfolgt über einen zufälligen privaten Schlüssel. Auf den Fragebogen-, Danke- und Ergebnisseiten werden die bestehenden externen Marketing- und Session-Replay-Skripte nicht geladen.</p>
             </section>
 
             {/* Hosting */}

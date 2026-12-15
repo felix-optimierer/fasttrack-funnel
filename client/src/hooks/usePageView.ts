@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 
-type Page = "home" | "vsl" | "termin" | "webseite-termin" | "ki-report-termin" | "exit-plan-termin" | "exit-plan" | "ki-report" | "traumwebseite" | "danke-ki-report" | "danke-exit-plan" | "selbstzahler" | "danke-selbstzahler";
+type Page = "home" | "vsl" | "termin" | "webseite-termin" | "ki-report-termin" | "exit-plan-termin" | "exit-plan" | "ki-report" | "traumwebseite" | "danke-ki-report" | "danke-exit-plan" | "selbstzahler" | "danke-selbstzahler" | "praxis-wachstumsplan" | "praxis-wachstumsplan-start" | "danke-praxis-wachstumsplan";
 
 const STORAGE_KEY = "ft_visitor_id";
 

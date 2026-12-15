@@ -6,6 +6,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 import { renderSeoLegalShell } from "../seo-legal-html";
+import { renderGrowthSeo, isPrivateGrowthPath } from "../wachstumsplan/seo";
 
 export async function setupVite(app: Express, server: Server) {
   const serverOptions = {
@@ -39,7 +40,9 @@ export async function setupVite(app: Express, server: Server) {
         `src="/src/main.tsx"`,
         `src="/src/main.tsx?v=${nanoid()}"`
       );
-      const page = renderSeoLegalShell(await vite.transformIndexHtml(url, template), new URL(url, "http://localhost").pathname);
+      const pathname = new URL(url, "http://localhost").pathname;
+      const page = renderGrowthSeo(renderSeoLegalShell(await vite.transformIndexHtml(url, template), pathname), pathname);
+      if (isPrivateGrowthPath(pathname)) res.set({"Cache-Control":"no-store, private", "X-Robots-Tag":"noindex, nofollow", "Referrer-Policy":"no-referrer"});
       res.status(200).set({ "Content-Type": "text/html" }).end(page);
     } catch (e) {
       vite.ssrFixStacktrace(e as Error);
@@ -64,6 +67,8 @@ export function serveStatic(app: Express) {
   // fall through to index.html if the file doesn't exist
   const indexTemplate = fs.readFileSync(path.resolve(distPath, "index.html"), "utf8");
   app.use("*", (req, res) => {
-    res.status(200).type("html").send(renderSeoLegalShell(indexTemplate, new URL(req.originalUrl, "http://localhost").pathname));
+    const pathname = new URL(req.originalUrl, "http://localhost").pathname;
+    if (isPrivateGrowthPath(pathname)) res.set({"Cache-Control":"no-store, private", "X-Robots-Tag":"noindex, nofollow", "Referrer-Policy":"no-referrer"});
+    res.status(200).type("html").send(renderGrowthSeo(renderSeoLegalShell(indexTemplate, pathname), pathname));
   });
 }

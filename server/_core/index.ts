@@ -11,6 +11,7 @@ import { syncAdCostsHandler } from "../ad-costs-sync";
 import { sdk } from "./sdk";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
+import { registerGrowthRoutes } from "../wachstumsplan/routes";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 
@@ -42,6 +43,7 @@ async function startServer() {
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   registerTestoptimiererRoutes(app);
+  registerGrowthRoutes(app);
 
   // ─── Heartbeat: Testoptimierer significance check (every 3 hours) ─────────────
   app.post("/api/scheduled/testoptimierer-check", async (req, res) => {

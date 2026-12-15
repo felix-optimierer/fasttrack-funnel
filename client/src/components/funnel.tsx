@@ -227,7 +227,7 @@ export function TripleSeals({
   );
 }
 
-export function Footer({ footnote }: { footnote?: React.ReactNode } = {}) {
+export function Footer({ footnote, transactionalOnly = false }: { footnote?: React.ReactNode; transactionalOnly?: boolean } = {}) {
   return (
     <footer className="border-t border-border bg-navy-deep py-8">
       <div className="container flex flex-col items-center gap-3 text-center">
@@ -240,7 +240,7 @@ export function Footer({ footnote }: { footnote?: React.ReactNode } = {}) {
           <a href="/impressum" className="hover:text-gold">Impressum</a>
           <a href="/datenschutz" className="hover:text-gold">Datenschutz</a>
         </div>
-        <p className="max-w-2xl text-[11px] leading-relaxed text-muted-foreground/70">
+        {!transactionalOnly && <p className="max-w-2xl text-[11px] leading-relaxed text-muted-foreground/70">
           Wir verwenden die im Rahmen der Anmeldung zu unserem kostenlosen
           Webinaren und Infomaterialien erhobene E‑Mail‑Adresse, um Sie per
           E‑Mail über inhaltlich ähnliche eigene Angebote zu informieren,
@@ -252,7 +252,7 @@ export function Footer({ footnote }: { footnote?: React.ReactNode } = {}) {
           die Übermittlungskosten nach den Basistarifen entstehen. Ihren
           Widerspruch können Sie z.&nbsp;B. über den Abmeldelink in jeder E‑Mail
           oder per E‑Mail an support@bewegungsoptimierer.de erklären.
-        </p>
+        </p>}
         <p className="max-w-2xl text-[11px] leading-relaxed text-muted-foreground/70">
           Diese Seite ist nicht Teil der Facebook-Website oder von Meta Platforms
           Inc. Ergebnisse sind individuell und keine Garantie.

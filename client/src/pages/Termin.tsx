@@ -14,7 +14,8 @@ export default function Termin() {
   const [, navigate] = useLocation();
   const search = useSearch();
   const isSelbstzahler = new URLSearchParams(search).get("quelle") === "selbstzahler";
-  const bookingUrl = isSelbstzahler ? `${CALENDLY_URL}?utm_source=funnel&utm_campaign=selbstzahler` : CALENDLY_URL;
+  const isGrowthPlan = [new URLSearchParams(search).get("quelle"), new URLSearchParams(search).get("source")].includes("praxis-wachstumsplan");
+  const bookingUrl = isGrowthPlan ? `${CALENDLY_URL}?utm_source=funnel&utm_campaign=praxis-wachstumsplan` : isSelbstzahler ? `${CALENDLY_URL}?utm_source=funnel&utm_campaign=selbstzahler` : CALENDLY_URL;
 
   usePageView("termin");
 
@@ -49,7 +50,7 @@ export default function Termin() {
     <>
     <SEO
       title="Kostenlose Praxisanalyse buchen | PhysioFreiheit"
-      description={isSelbstzahler ? "Passe die Selbstzahler-Strategie auf deine Physiopraxis an. Buche deine kostenlose Praxisanalyse." : "Buche jetzt deine kostenlose Praxisanalyse und erfahre, wie du mit KI deine Praxis auf das nächste Level bringst."}
+      description={isGrowthPlan ? "Besprich deinen Praxis-Wachstumsplan und die nächsten Schritte in deiner kostenlosen Praxisanalyse." : isSelbstzahler ? "Passe die Selbstzahler-Strategie auf deine Physiopraxis an. Buche deine kostenlose Praxisanalyse." : "Buche jetzt deine kostenlose Praxisanalyse und erfahre, wie du mit KI deine Praxis auf das nächste Level bringst."}
       canonical="https://go.physiofreiheit.de/termin"
     />
     <div className="min-h-screen">

@@ -13,7 +13,7 @@ import {
 } from "../drizzle/schema";
 
 // ─── CHANNELS ──────────────────────────────────────────────────────────────────
-export const CHANNELS = ["ki-report", "exit-plan", "traumwebseite", "selbstzahler"] as const;
+export const CHANNELS = ["ki-report", "exit-plan", "traumwebseite", "selbstzahler", "praxis-wachstumsplan"] as const;
 export type Channel = (typeof CHANNELS)[number];
 
 const CHANNEL_PAGES: Record<Channel, string[]> = {
@@ -22,6 +22,7 @@ const CHANNEL_PAGES: Record<Channel, string[]> = {
   "traumwebseite": ["traumwebseite", "webseite-termin"],
   // Thank-you views are tracked separately, not counted as LP visitors.
   "selbstzahler": ["selbstzahler"],
+  "praxis-wachstumsplan": ["praxis-wachstumsplan"],
 };
 
 const CHANNEL_SOURCES: Record<Channel, string[]> = {
@@ -29,6 +30,7 @@ const CHANNEL_SOURCES: Record<Channel, string[]> = {
   "exit-plan": ["exit-plan"],
   "traumwebseite": ["home", "traumwebseite"],
   "selbstzahler": ["selbstzahler"],
+  "praxis-wachstumsplan": ["praxis-wachstumsplan"],
 };
 
 // ─── LEADS ─────────────────────────────────────────────────────────────────────

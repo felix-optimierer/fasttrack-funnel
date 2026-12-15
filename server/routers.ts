@@ -47,6 +47,7 @@ import {
 import { notifyOwner } from "./_core/notification";
 import { testoptimiererRouter } from "./testoptimierer/router";
 import { processLeadAutomation, type FunnelType } from "./leads/automation";
+import { growthAdminSummary } from "./wachstumsplan/store";
 
 const periodSchema = z.enum(["day", "week", "month"]);
 const dateRangeSchema = z.object({ startDate: z.string(), endDate: z.string() });
@@ -108,6 +109,7 @@ export const appRouter = router({
       )
       .mutation(async ({ input, ctx }) => {
         const source = input.source ?? "home";
+        if (source === "praxis-wachstumsplan") throw new TRPCError({code: "BAD_REQUEST", message: "Bitte nutze den Praxis-Wachstumsplan-Fragebogen."});
         const ipAddress = getClientIp(ctx.req);
         const userAgent = ctx.req.headers?.["user-agent"] ?? null;
 
@@ -234,6 +236,7 @@ export const appRouter = router({
             "exit-plan", "ki-report", "traumwebseite",
             "danke-ki-report", "danke-exit-plan",
             "selbstzahler", "danke-selbstzahler",
+            "praxis-wachstumsplan", "praxis-wachstumsplan-start", "danke-praxis-wachstumsplan",
           ]),
           visitorId: z.string().max(64).optional(),
           utmSource: z.string().max(255).optional(),
@@ -360,7 +363,10 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .query(async ({ input, ctx }) => {
         await assertAdmin(ctx.req);
-        return getLeadById(input.id);
+        const lead = await getLeadById(input.id);
+        if (!lead) return null;
+        const growthPlan = lead.source === "praxis-wachstumsplan" ? await growthAdminSummary(input.id) : null;
+        return {...lead, growthPlan};
       }),
 
     // ─── CRM Status Update ──────────────────────────────────────────────

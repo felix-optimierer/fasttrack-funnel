@@ -23,17 +23,19 @@ import {
 type Tab = "overview" | "funnel" | "submissions" | "crm" | "adcosts" | "settings";
 type ChartAggregation = "daily" | "weekly" | "quarterly";
 
-const FUNNEL_CHANNELS = ["ki-report", "exit-plan", "traumwebseite", "selbstzahler"] as const;
+const FUNNEL_CHANNELS = ["ki-report", "exit-plan", "traumwebseite", "selbstzahler", "praxis-wachstumsplan"] as const;
 type FunnelChannel = (typeof FUNNEL_CHANNELS)[number];
 
 const CHANNEL_LABEL: Record<string, string> = {
   "ki-report": "KI-Report", "exit-plan": "Exit-Plan", "traumwebseite": "Traumwebseite",
   "selbstzahler": "Selbstzahler",
+  "praxis-wachstumsplan": "Praxis-Wachstumsplan",
 };
 
 const CHANNEL_COLORS: Record<string, string> = {
   "ki-report": "#c9a227", "exit-plan": "#22c55e", "traumwebseite": "#3b82f6",
   "selbstzahler": "#a78bfa",
+  "praxis-wachstumsplan": "#14b8a6",
 };
 
 const CRM_STATUSES = [
@@ -876,6 +878,7 @@ function SubmissionsTab() {
           { value: "exit-plan", label: "Exit-Plan" },
           { value: "traumwebseite", label: "Traumwebseite" },
           { value: "selbstzahler", label: "Selbstzahler" },
+          { value: "praxis-wachstumsplan", label: "Praxis-Wachstumsplan" },
           { value: "home", label: "Home" },
         ]} />
         <FilterSelect label="CRM" value={crmFilter} onChange={(v) => { setCrmFilter(v); setPage(0); }} options={[
@@ -1065,6 +1068,16 @@ function LeadDetailModal({ leadId, onClose }: { leadId: number; onClose: () => v
                 </div>
               </div>
             )}
+
+            {lead.growthPlan && <section className="rounded-lg border border-teal-500/30 bg-teal-500/5 p-4 text-sm">
+              <h3 className="font-bold text-teal-300">Praxis-Wachstumsplan</h3>
+              <p className="mt-2">{lead.growthPlan.practiceName} · {lead.growthPlan.goal}</p>
+              <p className="mt-2">Engpass: {lead.growthPlan.bottleneck?.title ?? "Wird erstellt"}</p>
+              <p className="mt-2 text-xs text-muted-foreground">Plan: {lead.growthPlan.planStatus} · WhatsApp: {lead.growthPlan.deliveryStatus} · CRM: {lead.growthPlan.crmStatus}</p>
+              <p className="mt-2">Rolle: {lead.growthPlan.role} · Mitentscheider: {lead.growthPlan.coDecisionMakers || "nicht angegeben"}</p>
+              <p className="mt-2">Agenturkosten: {lead.growthPlan.agencySpend === null ? "unbekannt" : `${lead.growthPlan.agencySpend} €/Monat`} · {lead.growthPlan.agencyTypes?.join(", ")}</p>
+              <p className="mt-2 text-xs">Weiterer Kontakt gewünscht: {lead.growthPlan.followupConsent ? "Ja" : "Nein – nur angeforderten Plan ausliefern"}</p>
+            </section>}
 
             {/* CRM Status */}
             <div>

@@ -22,6 +22,10 @@ const DankeKiReport = lazy(() => import("./pages/DankeKiReport"));
 const DankeExitPlan = lazy(() => import("./pages/DankeExitPlan"));
 const Selbstzahler = lazy(() => import("./pages/Selbstzahler"));
 const DankeSelbstzahler = lazy(() => import("./pages/DankeSelbstzahler"));
+const PraxisWachstumsplan = lazy(() => import("./pages/PraxisWachstumsplan"));
+const PraxisWachstumsplanStart = lazy(() => import("./pages/PraxisWachstumsplanStart"));
+const DankePraxisWachstumsplan = lazy(() => import("./pages/DankePraxisWachstumsplan"));
+const PraxisWachstumsplanErgebnis = lazy(() => import("./pages/PraxisWachstumsplanErgebnis"));
 const Termin = lazy(() => import("./pages/Termin"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Testoptimierer = lazy(() => import("./pages/Testoptimierer"));
@@ -46,6 +50,8 @@ function SyncSeoLegalNavigation() {
   useEffect(() => {
     const nav = document.querySelector<HTMLElement>(".seo-legal-nav");
     if (nav) nav.hidden = !["/", "/impressum", "/datenschutz"].includes(location);
+    const growth = document.querySelector<HTMLElement>(".seo-growth-content");
+    if (growth) growth.hidden = true;
   }, [location]);
   return null;
 }
@@ -77,6 +83,10 @@ function Router() {
           <Route path="/danke-exit-plan" component={DankeExitPlan} />
           <Route path="/danke-selbstzahler" component={DankeSelbstzahler} />
           <Route path="/selbstzahler" component={Selbstzahler} />
+          <Route path="/praxis-wachstumsplan" component={PraxisWachstumsplan} />
+          <Route path="/praxis-wachstumsplan/start" component={PraxisWachstumsplanStart} />
+          <Route path="/praxis-wachstumsplan/ergebnis" component={PraxisWachstumsplanErgebnis} />
+          <Route path="/danke-praxis-wachstumsplan" component={DankePraxisWachstumsplan} />
           <Route path="/termin" component={Termin} />
           <Route path="/admin" component={Admin} />
           <Route path="/exit-plan" component={ExitPlan} />
