@@ -145,9 +145,9 @@ export default function PraxisWachstumsplan() {
                 zu erreichen?
               </h1>
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Beschreibe deine echte Ausgangslage. Daraus entsteht dein
-                persönlicher Startplan: dein vorrangiger Engpass, drei nächste
-                Hebel und ein realistischer Ablauf für vier Wochen.
+                Finde deinen aktuell größten Engpass und erhalte deinen
+                persönlichen Wachstumsplan mit drei spezifischen Hebeln für mehr
+                Gewinn bei weniger Behandlungsstunden.
               </p>
               <ul className="my-6 space-y-3 text-sm sm:text-base">
                 <GrowthCheck>
@@ -210,6 +210,7 @@ export default function PraxisWachstumsplan() {
                   sinnvoll ist.
                 </p>
               </div>
+              <StartCTA className="mt-5 w-full" />
               <p className="mt-4 text-[10px] leading-relaxed text-muted-foreground">
                 Darstellung der Planstruktur. Dein tatsächlicher Plan entsteht
                 aus deinen Angaben.
@@ -217,8 +218,46 @@ export default function PraxisWachstumsplan() {
             </aside>
           </div>
         </section>
-        <section className="container py-9 sm:py-11">
-          <GrowthProof />
+        <section
+          className="container py-9 sm:py-11"
+          aria-label="Qualifikationen und Veröffentlichungen"
+        >
+          <div className="mx-auto flex max-w-4xl flex-col items-center justify-center gap-8 md:flex-row md:gap-12">
+            <div className="w-full max-w-2xl">
+              <GrowthProof />
+            </div>
+            <a
+              href="https://erfolg-magazin.de/100-berater-des-jahres-2027.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex shrink-0 items-center gap-4 rounded-xl border border-gold/25 bg-card/35 p-4 transition hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-gold"
+              aria-label="Top 100 Berater des Jahres 2027 – Veröffentlichung im ERFOLG Magazin öffnen"
+            >
+              <img
+                src="/images/top-berater-2027.webp"
+                alt="Top 100 Berater des Jahres 2027 – ERFOLG Magazin"
+                width={360}
+                height={540}
+                loading="lazy"
+                className="h-36 w-24 rounded-sm object-contain"
+              />
+              <div className="max-w-40">
+                <p className="text-xs font-bold uppercase tracking-[.12em] text-gold">
+                  ERFOLG Magazin
+                </p>
+                <p className="mt-2 text-sm font-semibold leading-snug">
+                  Top 100 Berater des Jahres 2027
+                </p>
+                <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+                  Anzeigensonderveröffentlichung
+                </p>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-gold">
+                  Veröffentlichung ansehen{" "}
+                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                </span>
+              </div>
+            </a>
+          </div>
         </section>
         <section className="container py-10 sm:py-14" id="dein-plan">
           <div className="mx-auto max-w-2xl text-center">
@@ -238,7 +277,7 @@ export default function PraxisWachstumsplan() {
             {OUTPUTS.map(({ icon: Icon, title, text }, index) => (
               <article
                 key={title}
-                className="rounded-xl border border-border bg-card/45 p-6"
+                className="flex flex-col rounded-xl border border-border bg-card/45 p-6"
               >
                 <div className="mb-5 flex items-center justify-between">
                   <Icon className="h-6 w-6 text-gold" aria-hidden="true" />
@@ -250,6 +289,14 @@ export default function PraxisWachstumsplan() {
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   {text}
                 </p>
+                <a
+                  href="/praxis-wachstumsplan/start"
+                  aria-label={`${title}: Meinen Praxis-Wachstumsplan erstellen`}
+                  className="mt-auto inline-flex min-h-11 items-center gap-2 pt-5 text-sm font-semibold text-gold hover:underline focus-visible:outline-2 focus-visible:outline-gold"
+                >
+                  Meinen Plan erstellen{" "}
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </a>
               </article>
             ))}
           </div>
@@ -355,6 +402,7 @@ export default function PraxisWachstumsplan() {
                   betrachtet, nicht als versprochenes Ergebnis.
                 </GrowthCheck>
               </ul>
+              <StartCTA className="mt-6 w-full" />
             </div>
           </div>
         </section>
@@ -432,17 +480,42 @@ export default function PraxisWachstumsplan() {
             ))}
           </div>
         </section>
-        <section className="border-t border-border bg-gold/5">
-          <div className="container py-12 text-center sm:py-16">
-            <h2 className="mx-auto max-w-3xl text-2xl font-bold sm:text-3xl">
-              Welcher Schritt macht für deine Praxis{" "}
-              <span className="text-gold">jetzt</span> am meisten Sinn?
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-muted-foreground">
-              Kläre zuerst die Reihenfolge. Hol dir deinen Praxis-Wachstumsplan
-              und entscheide danach, wie du weitergehen möchtest.
-            </p>
-            <StartCTA className="mt-6" />
+        <section
+          className="relative isolate overflow-hidden border-t border-gold/20 bg-gradient-to-br from-[#142b45] via-navy to-navy-deep"
+          aria-label="Dein nächster Schritt mit Robin und Felix"
+        >
+          <div className="container grid items-center gap-8 pt-12 sm:pt-16 lg:grid-cols-[1.2fr_1fr] lg:gap-12 lg:pt-12">
+            <div className="pb-0 text-center lg:pb-12 lg:text-left">
+              <p className="text-xs font-bold uppercase tracking-[.16em] text-gold">
+                Robin & Felix · PhysioFreiheit
+              </p>
+              <h2 className="mx-auto mt-4 max-w-3xl text-2xl font-bold sm:text-3xl lg:mx-0">
+                Welcher Schritt macht für deine Praxis{" "}
+                <span className="text-gold">jetzt</span> am meisten Sinn?
+              </h2>
+              <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-muted-foreground lg:mx-0">
+                Kläre zuerst die Reihenfolge. Hol dir deinen
+                Praxis-Wachstumsplan und entscheide danach, wie du weitergehen
+                möchtest.
+              </p>
+              <StartCTA className="mt-6 w-full sm:w-auto" />
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                Kostenlos · ohne Terminbuchung · deine nächsten drei Hebel
+              </p>
+            </div>
+            <figure className="mx-auto w-full max-w-sm self-end lg:max-w-md">
+              <img
+                src="/images/robin-felix-wachstumsplan.webp"
+                alt="Robin Nürnberg und Felix Brandt, die Gründer von PhysioFreiheit"
+                width={900}
+                height={1021}
+                loading="lazy"
+                className="mx-auto block h-auto max-h-[430px] w-full object-contain object-bottom drop-shadow-2xl"
+              />
+              <figcaption className="py-3 text-center text-xs text-muted-foreground">
+                Robin Nürnberg & Felix Brandt
+              </figcaption>
+            </figure>
           </div>
         </section>
       </WachstumsplanLayout>
