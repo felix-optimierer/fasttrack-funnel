@@ -1,4 +1,4 @@
-// TERMIN PAGE — Zentrale Buchungsseite für KI-Praxisanalyse (KI-Report + Exit-Plan)
+// TERMIN PAGE — Zentrale Buchungsseite für die kostenlose Praxisanalyse (KI-Report + Exit-Plan)
 import { useEffect } from "react";
 import { useLocation, useSearch } from "wouter";
 import { SEO } from "@/components/SEO";
@@ -48,8 +48,8 @@ export default function Termin() {
   return (
     <>
     <SEO
-      title={isSelbstzahler ? "Kostenlose Selbstzahler-Praxisanalyse buchen | PhysioFreiheit" : "Kostenlose KI-Praxisanalyse buchen | PhysioFreiheit"}
-      description={isSelbstzahler ? "Passe die Selbstzahler-Strategie auf deine Physiopraxis an. Buche deine kostenlose Praxisanalyse." : "Buche jetzt deine kostenlose 1:1 KI-Praxisanalyse und erfahre, wie du mit KI deine Praxis auf das nächste Level bringst."}
+      title="Kostenlose Praxisanalyse buchen | PhysioFreiheit"
+      description={isSelbstzahler ? "Passe die Selbstzahler-Strategie auf deine Physiopraxis an. Buche deine kostenlose Praxisanalyse." : "Buche jetzt deine kostenlose Praxisanalyse und erfahre, wie du mit KI deine Praxis auf das nächste Level bringst."}
       canonical="https://go.physiofreiheit.de/termin"
     />
     <div className="min-h-screen">
@@ -68,7 +68,7 @@ export default function Termin() {
           {/* Headline */}
           <h1 className="mx-auto max-w-2xl text-balance text-2xl font-extrabold leading-[1.15] md:text-4xl">
             Buche jetzt deine{" "}
-            <span className="text-gradient-gold">{isSelbstzahler ? "kostenlose 1:1 Praxisanalyse" : "kostenlose 1:1 KI-Praxisanalyse"}</span>
+            <span className="text-gradient-gold">kostenlose Praxisanalyse</span>
           </h1>
 
           {/* Calendly-Bereich */}

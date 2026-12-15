@@ -1,0 +1,96 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "path": "/anleitung",
+      "title": "Anleitung"
+    },
+    {
+      "path": "/webseite-termin",
+      "title": "WebseiteTermin"
+    },
+    {
+      "path": "/ki-report-termin",
+      "title": "KiReportTermin"
+    },
+    {
+      "path": "/exit-plan-termin",
+      "title": "ExitPlanTermin"
+    },
+    {
+      "path": "/danke-termin",
+      "title": "DankeTermin"
+    },
+    {
+      "path": "/danke-ki-report",
+      "title": "DankeKiReport"
+    },
+    {
+      "path": "/danke-exit-plan",
+      "title": "DankeExitPlan"
+    },
+    {
+      "path": "/danke-selbstzahler",
+      "title": "DankeSelbstzahler"
+    },
+    {
+      "path": "/selbstzahler",
+      "title": "Selbstzahler"
+    },
+    {
+      "path": "/termin",
+      "title": "Termin"
+    },
+    {
+      "path": "/admin",
+      "title": "Admin"
+    },
+    {
+      "path": "/exit-plan",
+      "title": "ExitPlan"
+    },
+    {
+      "path": "/ki-report",
+      "title": "KiReport"
+    },
+    {
+      "path": "/traumwebseite",
+      "title": "Traumwebseite"
+    },
+    {
+      "path": "/testoptimierer",
+      "title": "Testoptimierer"
+    },
+    {
+      "path": "/testoptimierer/scorecard",
+      "title": "TestoptimiererScorecard"
+    },
+    {
+      "path": "/testoptimierer/einstellungen",
+      "title": "TestoptimiererEinstellungen"
+    },
+    {
+      "path": "/testoptimierer/neu",
+      "title": "TestoptimiererNeuesProjekt"
+    },
+    {
+      "path": "/testoptimierer/projekt/:id",
+      "title": "TestoptimiererProjekt"
+    },
+    {
+      "path": "/testoptimierer/projekt/:id/neuer-test",
+      "title": "TestoptimiererNeuerTest"
+    },
+    {
+      "path": "/impressum",
+      "title": "Impressum"
+    },
+    {
+      "path": "/datenschutz",
+      "title": "Datenschutz"
+    }
+  ]
+}

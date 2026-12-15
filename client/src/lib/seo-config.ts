@@ -56,27 +56,27 @@ export const SEO_CONFIG: Record<string, PageSEO> = {
     canonical: `${BASE_URL}/danke-selbstzahler`,
   },
   webseiteTermin: {
-    title: `Kostenlose KI-Praxisanalyse buchen | ${BRAND}`,
+    title: `Kostenlose Praxisanalyse buchen | ${BRAND}`,
     description:
-      "Sichere dir deine kostenlose 1:1-KI-Praxisanalyse mit einem Physio-Freiheit-Experten. Erfahre, wie du deine Praxis mit KI auf das nächste Level bringst.",
+      "Sichere dir deine kostenlose Praxisanalyse mit einem Physio-Freiheit-Experten. Erfahre, wie du deine Praxis mit KI auf das nächste Level bringst.",
     canonical: `${BASE_URL}/webseite-termin`,
   },
   kiReportTermin: {
-    title: `1:1-Praxisanalyse nach KI-Report | ${BRAND}`,
+    title: `Kostenlose Praxisanalyse nach KI-Report | ${BRAND}`,
     description:
-      "Dein KI-Report ist auf dem Weg. Sichere dir jetzt deine kostenlose 1:1-Praxisanalyse und erfahre, wie du die KI-Strategien in deiner Praxis umsetzt.",
+      "Dein KI-Report ist auf dem Weg. Sichere dir jetzt deine kostenlose Praxisanalyse und erfahre, wie du die KI-Strategien in deiner Praxis umsetzt.",
     canonical: `${BASE_URL}/ki-report-termin`,
   },
   exitPlanTermin: {
-    title: `1:1-Praxisanalyse nach Exit-Plan | ${BRAND}`,
+    title: `Kostenlose Praxisanalyse nach Exit-Plan | ${BRAND}`,
     description:
-      "Dein Exit-Plan ist auf dem Weg. Sichere dir jetzt deine kostenlose 1:1-Praxisanalyse und erfahre, wie du den Exit-Plan in deiner Praxis umsetzt.",
+      "Dein Exit-Plan ist auf dem Weg. Sichere dir jetzt deine kostenlose Praxisanalyse und erfahre, wie du den Exit-Plan in deiner Praxis umsetzt.",
     canonical: `${BASE_URL}/exit-plan-termin`,
   },
   dankeTermin: {
     title: `Termin bestätigt – Nächste Schritte | ${BRAND}`,
     description:
-      "Dein Termin ist gebucht. Hier findest du die nächsten Schritte zur Vorbereitung auf deine 1:1-Praxisanalyse mit Physio Freiheit.",
+      "Dein Termin ist gebucht. Hier findest du die nächsten Schritte zur Vorbereitung auf deine kostenlose Praxisanalyse mit Physio Freiheit.",
     canonical: `${BASE_URL}/danke-termin`,
   },
   notFound: {

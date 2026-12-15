@@ -14,7 +14,7 @@ const MOCKUP_SHARP_URL = "/manus-storage/ki-report-mockup_d908aa59.webp";
 
 const BENEFITS = [
   "7 getestete KI-Agenten Prompts speziell für Physiopraxen",
-  "Konkrete Tool Empfehlungen + 1:1 KI Praxis Analyse",
+  "Konkrete Tool Empfehlungen + kostenlose Praxisanalyse",
   "Der digitale KI Mitarbeiter ohne Gehalt, Urlaub oder Krankheit",
 ];
 

@@ -15,7 +15,7 @@ const MOCKUP_URL = "/manus-storage/exit-plan-mockup_be5b5130.webp";
 const BENEFITS = [
   "Der 5-Schritte-Plan: Von Kassensystem-Abhängigkeit zum Hybrid-Modell",
   "Wie du dir deinen \"Patienten freien Freitag\" sicherst",
-  "1:1 Praxis Analyse",
+  "Kostenlose Praxisanalyse",
 ];
 
 export default function ExitPlan() {

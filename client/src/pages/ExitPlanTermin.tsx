@@ -106,7 +106,7 @@ export default function ExitPlanTermin() {
           {/* Calendly-Bereich */}
           <h2 className="mx-auto max-w-2xl text-balance text-xl font-bold leading-[1.2] md:text-2xl mb-6">
             Sichere dir jetzt deine{" "}
-            <span className="text-gradient-gold">1:1-Praxisanalyse</span>
+            <span className="text-gradient-gold">kostenlose Praxisanalyse</span>
           </h2>
 
           <div className="mx-auto max-w-3xl">

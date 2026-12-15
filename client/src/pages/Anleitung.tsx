@@ -175,7 +175,7 @@ export default function Anleitung() {
               }`}
             >
               <GoldButton glow className="w-full" onClick={goToTermin}>
-                Kostenlose 1:1 Praxisanalyse sichern
+                Jetzt kostenlose Praxisanalyse buchen
                 <ArrowRight className="h-5 w-5" />
               </GoldButton>
             </div>
@@ -219,7 +219,7 @@ export default function Anleitung() {
             Begrenzte Plätze
           </div>
           <h2 className="text-2xl font-extrabold md:text-3xl">
-            Sichere dir deine kostenlose 1:1 Praxisanalyse.
+            Sichere dir deine kostenlose Praxisanalyse.
           </h2>
           <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
             Wähle im nächsten Schritt deinen Wunschtermin – wir zeigen dir live,
@@ -227,7 +227,7 @@ export default function Anleitung() {
           </p>
           <div className="mt-7 flex justify-center">
             <GoldButton glow className="max-w-sm" onClick={goToTermin}>
-              Jetzt Termin sichern
+              Jetzt kostenlose Praxisanalyse buchen
               <ArrowRight className="h-5 w-5" />
             </GoldButton>
           </div>

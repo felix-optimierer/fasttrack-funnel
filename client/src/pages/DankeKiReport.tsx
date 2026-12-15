@@ -101,10 +101,10 @@ export default function DankeKiReport() {
           {/* Trennlinie */}
           <div className="mx-auto mb-5 max-w-md border-t border-border/30" />
 
-          {/* CTA: KI-Praxisanalyse buchen — GANZ UNTEN */}
+          {/* CTA: Kostenlose Praxisanalyse buchen — GANZ UNTEN */}
           <h2 className="mx-auto max-w-2xl text-balance text-lg font-bold leading-[1.2] md:text-xl mb-4">
             Sichere dir jetzt deine{" "}
-            <span className="text-gradient-gold">kostenlose 1:1 KI-Praxisanalyse</span>
+            <span className="text-gradient-gold">kostenlose Praxisanalyse</span>
           </h2>
 
           <GoldButton
@@ -112,7 +112,7 @@ export default function DankeKiReport() {
             className="mx-auto !w-auto !max-w-fit"
             onClick={() => navigate("/termin")}
           >
-            KI-Praxisanalyse buchen
+            Jetzt kostenlose Praxisanalyse buchen
             <ArrowRight className="h-5 w-5" />
           </GoldButton>
 

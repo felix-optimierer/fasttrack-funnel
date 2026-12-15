@@ -185,11 +185,11 @@ describe("Selbstzahler V1", () => {
   it("uses the shared Calendly booking for the new context and leaves other entry paths unchanged", () => {
     state.search = "quelle=selbstzahler";
     const custom = renderToStaticMarkup(createElement(Termin));
-    expect(custom).toContain("kostenlose 1:1 Praxisanalyse");
+    expect(custom).toContain("kostenlose Praxisanalyse");
     expect(custom).toContain("utm_campaign=selbstzahler");
     state.search = "";
     const normal = renderToStaticMarkup(createElement(Termin));
-    expect(normal).toContain("kostenlose 1:1 KI-Praxisanalyse");
+    expect(normal).toContain("kostenlose Praxisanalyse");
     expect(normal).not.toContain("utm_campaign=selbstzahler");
   });
 });

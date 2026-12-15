@@ -1,4 +1,4 @@
-// WEBSEITE-TERMIN PAGE — Calendly-Buchungsseite für die kostenlose KI-Praxisanalyse.
+// WEBSEITE-TERMIN PAGE — Calendly-Buchungsseite für die kostenlose Praxisanalyse.
 import { useEffect } from "react";
 import { SEO } from "@/components/SEO";
 import { SEO_CONFIG } from "@/lib/seo-config";
@@ -76,8 +76,8 @@ export default function WebseiteTermin() {
 
           {/* Headline */}
           <h1 className="mx-auto max-w-2xl text-balance text-2xl font-extrabold leading-[1.15] md:text-4xl">
-            Sichere dir deine kostenlose{" "}
-            <span className="text-gradient-gold">KI-Praxisanalyse</span>
+            Sichere dir deine{" "}
+            <span className="text-gradient-gold">kostenlose Praxisanalyse</span>
           </h1>
 
           {/* Calendly-Embed */}
