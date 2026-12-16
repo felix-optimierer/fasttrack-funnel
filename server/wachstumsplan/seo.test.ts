@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { renderGrowthSeo, isPrivateGrowthPath } from "./seo";
+import { SEO_CONFIG } from "../../client/src/lib/seo-config";
 const base = readFileSync(
   new URL("../../client/index.html", import.meta.url),
   "utf8"
@@ -8,13 +9,62 @@ const base = readFileSync(
 describe("Growth HTML access boundary", () => {
   it("provides crawlable LP content, route metadata and only public links", () => {
     const html = renderGrowthSeo(base, "/praxis-wachstumsplan");
-    expect(html).toContain("<h1>Dein Praxis-Wachstumsplan</h1>");
+    expect(html).toContain(
+      "<h1>Finde in 90 Sekunden deine 3 individuellen Hebel für mehr Gewinn bei weniger Behandlungsstunden.</h1>"
+    );
+    expect(html).toContain("PhysioFreiheit-System");
+    expect(html).toContain("über 270 betreuten Praxen");
     expect(html).toContain(
       'href="https://go.physiofreiheit.de/praxis-wachstumsplan"'
     );
     expect(html).toContain('content="index, follow"');
     expect(html).toContain("https://vt.physiofreiheit.de/tracker.js");
     expect(html).not.toContain("#id=");
+  });
+  it("uses the new LP description consistently across server and client metadata", () => {
+    const html = renderGrowthSeo(base, "/praxis-wachstumsplan");
+    const description =
+      "Erhalte deinen persönlichen Wachstumsplan für deinen aktuellen Engpass auf Basis des PhysioFreiheit-Systems. Mit Erfahrung aus über 270 betreuten Praxen.";
+    expect(SEO_CONFIG.praxisWachstumsplan.description).toBe(description);
+    for (const key of [
+      "description",
+      "og:description",
+      "twitter:description",
+    ]) {
+      expect(html).toMatch(
+        new RegExp(
+          `<meta\\s+(?:name|property)="${key}"\\s+content="${description}"`
+        )
+      );
+    }
+  });
+  it("keeps the confirmed headline but omits the former duration and booking hints", () => {
+    const html = renderGrowthSeo(base, "/praxis-wachstumsplan");
+    const content = html.match(
+      /<article class="seo-growth-content"[\s\S]*?<\/article>/
+    )?.[0];
+    expect(content).toBeDefined();
+    expect(content).toContain(
+      "Finde in 90 Sekunden deine 3 individuellen Hebel"
+    );
+    expect(content).not.toMatch(/6\s*[–-]\s*9\s*Minuten/i);
+    expect(content).not.toMatch(
+      /Praxisanalyse|\bbuchen\b|persönliche(?:s|n)? Gespräch/i
+    );
+    expect(content).not.toContain("200+");
+    for (const config of [
+      SEO_CONFIG.praxisWachstumsplan,
+      SEO_CONFIG.praxisWachstumsplanStart,
+      SEO_CONFIG.dankePraxisWachstumsplan,
+      SEO_CONFIG.praxisWachstumsplanErgebnis,
+    ]) {
+      expect(config.description).not.toMatch(
+        /90\s*Sekunden|6\s*[–-]\s*9\s*Minuten|Praxisanalyse|\bbuchen\b/i
+      );
+    }
+    expect(renderGrowthSeo(base, "/danke-praxis-wachstumsplan")).toContain(
+      `content="${SEO_CONFIG.dankePraxisWachstumsplan.description}"`
+    );
   });
   for (const path of [
     "/praxis-wachstumsplan/start",

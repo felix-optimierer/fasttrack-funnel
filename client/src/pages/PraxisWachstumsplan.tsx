@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   CalendarDays,
   ChartNoAxesCombined,
-  Check,
   CircleHelp,
   Compass,
   ListChecks,
@@ -15,15 +14,17 @@ import {
 } from "lucide-react";
 import { SEO } from "@/components/SEO";
 import { SEO_CONFIG } from "@/lib/seo-config";
-import { ASSETS } from "@/lib/site";
 import { usePageView } from "@/hooks/usePageView";
 import { captureGrowthTracking } from "@/lib/wachstumsplan";
+import {
+  GrowthCustomerProof,
+  GrowthExpertWidget,
+} from "@/components/GrowthLandingProof";
 import {
   GrowthCheck,
   GrowthProof,
   WachstumsplanLayout,
   growthPrimary,
-  growthSecondary,
 } from "@/components/WachstumsplanLayout";
 
 const OUTPUTS = [
@@ -61,45 +62,46 @@ const OUTPUTS = [
 const FAQS = [
   [
     "Warum ist der Plan kostenlos?",
-    "Wir möchten dir helfen, deinen nächsten sinnvollen Schritt zu erkennen. Wenn du danach Unterstützung möchtest und es passt, können wir über eine Zusammenarbeit sprechen. Der Plan verpflichtet dich zu nichts.",
-  ],
-  [
-    "Muss ich einen Termin buchen?",
-    "Nein. Der Plan ist ohne Terminbuchung zugänglich. Die kostenlose Praxisanalyse ist ein freiwilliger nächster Schritt.",
+    "Du sollst erkennen, wo du in deiner Praxis zuerst ansetzen kannst. Wenn du dabei Unterstützung möchtest, kannst du anschließend mit uns über eine Zusammenarbeit sprechen.",
   ],
   [
     "Wie persönlich ist mein Plan?",
-    "Deine Angaben zu Team, Zeit, Zielen, Angeboten und bisherigen Versuchen bestimmen die Engpasshypothese und die Reihenfolge der Aufgaben. Fehlende Informationen führen zu einer Klärungs- oder Messaufgabe statt zu erfundenen Potenzialen.",
+    "Der Plan berücksichtigt dein Team, deine verfügbare Zeit und das, was du erreichen möchtest. Deine Angebote und bisherigen Versuche fließen ebenfalls ein. Daraus ergibt sich, welchen Engpass du zuerst angehen solltest.",
   ],
   [
-    "Wie lange dauert der Fragebogen?",
-    "Plane ungefähr 6–9 Minuten ein. Das ist eine Schätzung, keine gemessene Zusage. Wenn du Zahlen nachschlagen möchtest, dauert es länger. Zahlen dürfen unbekannt bleiben.",
+    "Welche Angaben brauche ich?",
+    "Du beantwortest Fragen zu deiner Praxis und deinen Zielen. Halte deine Website bereit. Wirtschaftliche Zahlen kannst du schätzen oder leer lassen, wenn du sie gerade nicht kennst. Deinen Namen, deine E-Mail und WhatsApp-Nummer gibst du erst am Ende an.",
   ],
   [
     "Wird mein Plan mit KI erstellt?",
-    "Die Erstellung erfolgt automatisiert; KI kann die Formulierung unterstützen. Rechnungen werden aus deinen Eingaben berechnet. Eine persönliche Prüfung durch Robin, Felix oder das Team ist nicht automatisch enthalten.",
+    "Der Plan wird automatisch aus deinen Angaben erstellt. KI kann dabei helfen, die Empfehlungen zu erklären; berechnet wird mit deinen eingegebenen Zahlen. Robin, Felix und das Team prüfen den Plan nicht persönlich vor der Auslieferung.",
   ],
   [
     "Wie bekomme ich meinen Plan?",
-    "Nach bestätigter Abgabe wird der Plan erstellt und ist auf einer privaten Ergebnisseite lesbar. Du gibst am Ende eine gültige WhatsApp-Nummer für den angeforderten Planversand an. Die Seite zeigt transparent, ob automatischer Versand verfügbar, angenommen oder tatsächlich zugestellt ist. Ein Chatbutton ist eine manuelle Alternative, kein automatischer Versand.",
+    "Nach dem Absenden kannst du deinen Plan auf einer privaten Ergebnisseite lesen. Deine WhatsApp-Nummer gibst du für die Zusendung an. Auf der Ergebnisseite siehst du den Versandstatus. Ist der automatische Versand nicht verfügbar, kannst du dort selbst unseren WhatsApp-Chat öffnen.",
   ],
   [
     "Ich kenne meine Gewinnzahlen nicht genau. Ist das ein Problem?",
-    "Nein. Lass unbekannte Zahlen leer. Wir behandeln sie nicht als null und erfinden kein Gewinnpotenzial. Der Plan nennt zuerst eine sinnvolle Messaufgabe. Schätzwerte werden von tatsächlichen Zahlen unterschieden.",
+    "Du kannst unbekannte Zahlen leer lassen. Dein Plan zeigt dann, welche Zahl du als Nächstes ermitteln solltest. Schätzwerte bleiben als solche erkennbar.",
   ],
   [
     "Garantiert ihr Gewinne oder neue Mitarbeiter?",
     "Nein. Der Plan ist eine erste wirtschaftliche Orientierung, kein Ergebnisversprechen. Entwicklung und Resultate hängen von deiner Ausgangslage und Umsetzung ab.",
   ],
 ];
-function StartCTA({ className = "" }: { className?: string }) {
+function StartCTA({
+  className = "",
+  label = "Kostenlosen Wachstumsplan erstellen",
+}: {
+  className?: string;
+  label?: string;
+}) {
   return (
     <a
       href="/praxis-wachstumsplan/start"
       className={`${growthPrimary} ${className}`}
     >
-      Meinen kostenlosen Praxis-Wachstumsplan erstellen{" "}
-      <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+      {label} <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
     </a>
   );
 }
@@ -120,103 +122,94 @@ export default function PraxisWachstumsplan() {
         })}
       />
       <WachstumsplanLayout>
-        <section className="relative isolate overflow-hidden border-b border-border">
+        <section
+          className="relative isolate overflow-hidden border-b border-gold/20"
+          aria-label="Dein persönlicher Praxis-Wachstumsplan"
+          data-growth-hero
+        >
           <div
             className="pointer-events-none absolute inset-0 -z-10"
             aria-hidden="true"
             style={{
-              backgroundImage: `linear-gradient(100deg, rgba(6,15,28,.96), rgba(6,15,28,.87)), url(${ASSETS.heroBg})`,
+              backgroundImage:
+                "linear-gradient(180deg, rgba(6,15,28,.92) 0%, rgba(6,15,28,.64) 45%, rgba(6,15,28,.24) 100%), linear-gradient(90deg, rgba(6,15,28,.88), transparent 78%), url(/images/praxis-wachstumsplan-hero.webp)",
               backgroundSize: "cover",
-              backgroundPosition: "center",
+              backgroundPosition: "center bottom",
             }}
           />
-          <div className="container grid gap-10 pb-14 pt-8 lg:grid-cols-[1.45fr_1fr] lg:items-center lg:gap-12 lg:pb-20 lg:pt-12">
-            <div>
-              <p className="mb-5 inline-flex items-center gap-2 rounded-sm border border-gold/40 bg-gold/5 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-gold sm:text-xs">
-                <span className="h-1.5 w-1.5 rounded-full bg-gold" />
-                Für Inhaber von Physiotherapiepraxen
-              </p>
-              <h1 className="font-display text-[1.9rem] font-extrabold leading-[1.16] tracking-tight sm:text-4xl lg:text-[2.7rem]">
-                Dein Praxis-Wachstumsplan: Welchen Engpass solltest du zuerst
-                lösen, um{" "}
-                <span className="text-gradient-gold">
-                  mehr Gewinn bei weniger Behandlungsstunden
-                </span>{" "}
-                zu erreichen?
-              </h1>
-              <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Finde deinen aktuell größten Engpass und erhalte deinen
-                persönlichen Wachstumsplan mit drei spezifischen Hebeln für mehr
-                Gewinn bei weniger Behandlungsstunden.
-              </p>
-              <ul className="my-6 space-y-3 text-sm sm:text-base">
-                <GrowthCheck>
-                  Eine klare Priorität statt zehn neuer Baustellen.
-                </GrowthCheck>
-                <GrowthCheck>
-                  Aufgaben passend zu deinem Team und Zeitbudget.
-                </GrowthCheck>
-                <GrowthCheck>
-                  Keine erfundenen Zahlen oder Ergebnisgarantien.
-                </GrowthCheck>
-              </ul>
-              <StartCTA className="w-full sm:w-auto" />
-              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                Kostenlos · geschätzt 6–9 Minuten · keine Terminbuchung nötig
-              </p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Du entscheidest danach selbst, ob du deinen Plan mit uns
-                besprechen möchtest.
-              </p>
+          <div className="container pt-3 sm:pt-6 lg:pt-7">
+            <p className="mb-4 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.13em] text-gold sm:text-xs lg:mb-5">
+              <span className="h-1.5 w-1.5 rounded-full bg-gold" />
+              Dein kostenloser Praxis-Wachstumsplan
+            </p>
+            <h1 className="max-w-none font-display text-[1.6rem] font-extrabold leading-[1.16] tracking-tight min-[375px]:text-[1.85rem] sm:text-[2.6rem] lg:text-[3rem] xl:text-[3.15rem]">
+              Finde in 90 Sekunden deine 3 individuellen Hebel{" "}
+              <span className="text-gradient-gold">
+                für mehr Gewinn bei weniger Behandlungsstunden.
+              </span>
+            </h1>
+            <div className="mt-5 grid gap-6 lg:mt-6 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-12">
+              <div className="flex flex-col pb-2 lg:pb-9">
+                <div className="order-1">
+                  <p className="max-w-2xl text-sm leading-relaxed text-slate-200 min-[375px]:text-[15px] sm:text-lg">
+                    Nach über{" "}
+                    <strong className="font-bold text-white">
+                      270 betreuten Praxen
+                    </strong>{" "}
+                    wissen wir, welcher Schritt wann sinnvoll ist.
+                  </p>
+                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-200 min-[375px]:text-[15px] sm:text-lg">
+                    Beantworte ein paar Fragen und erhalte deinen persönlichen
+                    Wachstumsplan für deinen aktuellen Engpass – mit unserem
+                    PhysioFreiheit-System.
+                  </p>
+                </div>
+                <ul
+                  className="order-3 mt-5 space-y-2 text-sm text-slate-200 lg:order-2 lg:mt-4"
+                  data-growth-hero-bullets
+                >
+                  <GrowthCheck>
+                    Eine klare Priorität statt zehn neuer Baustellen.
+                  </GrowthCheck>
+                  <GrowthCheck>
+                    Aufgaben passend zu deinem Team und Zeitbudget.
+                  </GrowthCheck>
+                  <GrowthCheck>
+                    Keine erfundenen Zahlen oder Ergebnisgarantien.
+                  </GrowthCheck>
+                </ul>
+                <div className="order-2 lg:order-3">
+                  <StartCTA
+                    label="Kostenlosen Plan erstellen"
+                    className="mt-5 w-full sm:w-auto lg:mt-6"
+                  />
+                  <p className="mt-2.5 text-xs text-slate-300">
+                    Kostenlos für Physiopraxis-Inhaber
+                  </p>
+                </div>
+                <div className="order-4 mt-5 flex flex-wrap items-center gap-4 lg:gap-6">
+                  <GrowthCustomerProof />
+                  <GrowthExpertWidget />
+                </div>
+              </div>
+              <figure className="relative mx-auto w-full max-w-[290px] self-end sm:max-w-[340px] lg:max-w-[370px]">
+                <img
+                  src="/images/robin-felix-wachstumsplan.webp"
+                  alt="Robin Nürnberg und Felix Brandt, Gründer von PhysioFreiheit"
+                  width={900}
+                  height={1021}
+                  fetchPriority="high"
+                  className="block h-auto w-full object-contain object-bottom drop-shadow-2xl"
+                />
+                <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-deep via-navy-deep/80 to-transparent pb-3 pt-10 text-center text-xs font-medium text-white">
+                  Robin Nürnberg & Felix Brandt
+                </figcaption>
+              </figure>
             </div>
-            <aside
-              className="relative rounded-2xl border border-gold/35 bg-gradient-to-br from-[#142b45] to-[#081424] p-6 shadow-2xl shadow-black/30 sm:p-8"
-              aria-label="Aufbau deines Praxis-Wachstumsplans"
-            >
-              <div className="mb-5 flex items-center justify-between gap-4 border-b border-gold/20 pb-5">
-                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-gold">
-                  PhysioFreiheit
-                </span>
-                <Compass className="h-8 w-8 text-gold" aria-hidden="true" />
-              </div>
-              <p className="text-xs uppercase tracking-[.15em] text-muted-foreground">
-                Deine nächsten Schritte. In der richtigen Reihenfolge.
-              </p>
-              <h2 className="mt-3 text-2xl font-extrabold sm:text-3xl">
-                Dein Praxis-
-                <br />
-                <span className="text-gold">Wachstumsplan</span>
-              </h2>
-              <ol className="my-7 space-y-4">
-                {[
-                  "Zielbild & erster Engpass",
-                  "Drei priorisierte Hebel",
-                  "Vier Wochen für den Start",
-                ].map((text, index) => (
-                  <li key={text} className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gold/30 bg-gold/10 text-xs font-bold text-gold">
-                      0{index + 1}
-                    </span>
-                    <span className="text-sm font-medium">{text}</span>
-                  </li>
-                ))}
-              </ol>
-              <div className="rounded-lg border border-white/10 bg-navy-deep/70 p-4">
-                <p className="text-sm font-semibold">
-                  Nicht noch mehr arbeiten.
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Zuerst verstehen, welcher Schritt für deine Praxis gerade
-                  sinnvoll ist.
-                </p>
-              </div>
-              <StartCTA className="mt-5 w-full" />
-              <p className="mt-4 text-[10px] leading-relaxed text-muted-foreground">
-                Darstellung der Planstruktur. Dein tatsächlicher Plan entsteht
-                aus deinen Angaben.
-              </p>
-            </aside>
           </div>
+          <p className="absolute bottom-2 left-3 text-[9px] text-slate-300/75 sm:left-6">
+            Mockup-Vorschau · KI-generiert
+          </p>
         </section>
         <section
           className="container py-9 sm:py-11"
@@ -224,7 +217,7 @@ export default function PraxisWachstumsplan() {
         >
           <div className="mx-auto flex max-w-4xl flex-col items-center justify-center gap-8 md:flex-row md:gap-12">
             <div className="w-full max-w-2xl">
-              <GrowthProof />
+              <GrowthProof practiceCount={270} />
             </div>
             <a
               href="https://erfolg-magazin.de/100-berater-des-jahres-2027.html"
@@ -262,15 +255,15 @@ export default function PraxisWachstumsplan() {
         <section className="container py-10 sm:py-14" id="dein-plan">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-bold uppercase tracking-[.18em] text-gold">
-              Klarheit vor Aktionismus
+              Das bekommst du
             </p>
             <h2 className="mt-3 text-2xl font-bold sm:text-3xl">
-              Sechs Bestandteile. Eine klare Richtung.
+              Ein Wachstumsplan, mit dem du konkret anfangen kannst
             </h2>
             <p className="mt-4 leading-relaxed text-muted-foreground">
-              Wachstum muss nicht mehr Patienten, Räume oder Mitarbeiter
-              bedeuten. Entscheidend ist der Hebel, der dich deinem eigenen Ziel
-              näherbringt.
+              Was du als Nächstes tun solltest, hängt von deiner Praxis ab. Dein
+              Plan hilft dir, die passende Aufgabe zu finden und sie im Alltag
+              umzusetzen.
             </p>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -309,15 +302,12 @@ export default function PraxisWachstumsplan() {
                   So funktioniert es
                 </p>
                 <h2 className="mt-3 text-2xl font-bold sm:text-3xl">
-                  Deine Praxis.
-                  <br />
-                  Deine Ausgangslage.
-                  <br />
-                  <span className="text-gold">Dein nächster Schritt.</span>
+                  Finde heraus, wo du in deiner Praxis zuerst ansetzen solltest
                 </h2>
                 <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-                  Unbekannte Zahlen dürfen leer bleiben. Je konkreter deine
-                  Angaben sind, desto nachvollziehbarer wird die Orientierung.
+                  Beschreibe, was dich im Praxisalltag beschäftigt und was sich
+                  ändern soll. Falls du eine Zahl gerade nicht kennst, lässt du
+                  sie einfach leer.
                 </p>
               </div>
               <ol className="space-y-6">
@@ -328,11 +318,11 @@ export default function PraxisWachstumsplan() {
                   ],
                   [
                     "Lies deinen persönlichen Startplan",
-                    "Deine Antworten bestimmen die Priorität. Die öffentliche Website ergänzt belegbare Hinweise; fehlende Messdaten bleiben als unbekannt gekennzeichnet.",
+                    "Aus deinen Antworten entsteht ein Plan für deinen wichtigsten Engpass. Informationen von deiner Website ergänzen deine Angaben.",
                   ],
                   [
-                    "Entscheide selbst, wie du weitergehst",
-                    "Setze die erste Aufgabe selbst um oder besprich deinen Plan freiwillig in einer kostenlosen Praxisanalyse.",
+                    "Beginne mit der ersten Aufgabe",
+                    "Dein Plan schlägt vor, wer die Aufgabe übernimmt und woran du den Fortschritt erkennst. Wenn du Unterstützung möchtest, kannst du den Plan mit uns besprechen.",
                   ],
                 ].map(([title, text], index) => (
                   <li key={title} className="flex gap-4">
@@ -351,9 +341,6 @@ export default function PraxisWachstumsplan() {
             </div>
             <div className="mt-8 text-center">
               <StartCTA />
-              <p className="mt-3 text-xs text-muted-foreground">
-                Kein Termin. Keine verpflichtende Zusammenarbeit.
-              </p>
             </div>
           </div>
         </section>
@@ -418,11 +405,10 @@ export default function PraxisWachstumsplan() {
                   Robin Nürnberg & Felix Brandt
                 </h2>
                 <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                  Gemeinsam mit ihrem Team haben sie über 200 Physiopraxen bei
-                  der Digitalisierung begleitet. Im Fokus stehen passende
-                  Angebote, klare Abläufe und Systeme für den Praxisalltag. Die
-                  Original-Zertifikate oben belegen persönliche Qualifikationen,
-                  keine garantierten Kundenergebnisse.
+                  Mit unserem Team haben wir über 270 Physiopraxen begleitet.
+                  Diese Erfahrung steckt im PhysioFreiheit-System und hilft uns,
+                  passende Angebote und Abläufe für den Praxisalltag zu
+                  entwickeln.
                 </p>
                 <a
                   href="https://physiofreiheit.de"
@@ -441,21 +427,17 @@ export default function PraxisWachstumsplan() {
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   Je nach Bedarf können das Online-Praxis-Übertragssystem, das
                   Team-Praxis-System oder der unternehmerische Austausch in der
-                  PhysioFreiheit Mastermind Gesprächsoptionen sein.
+                  PhysioFreiheit Mastermind zu deiner Praxis passen.
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   Die lokale Patientengewinnungsmaschine ist in Vorbereitung.
-                  Der Plan nimmt weder eine Zusammenarbeit noch einen Preis
-                  vorweg.
                 </p>
               </div>
             </div>
             <p className="mt-6 border-t border-border pt-5 text-xs leading-relaxed text-muted-foreground">
-              Automatisierte Orientierung, gegebenenfalls mit KI-Unterstützung.
-              Eine persönliche Prüfung ist nicht automatisch enthalten. Digitale
-              Informations- und Betreuungsleistungen können unterstützt werden;
-              autonome medizinische Entscheidungen sind nicht Bestandteil des
-              Plans.
+              Der Plan wird automatisch aus deinen Angaben erstellt und dient
+              deiner unternehmerischen Orientierung. Mehr zur Erstellung findest
+              du in den Fragen unten.
             </p>
           </div>
         </section>
@@ -494,13 +476,12 @@ export default function PraxisWachstumsplan() {
                 <span className="text-gold">jetzt</span> am meisten Sinn?
               </h2>
               <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-muted-foreground lg:mx-0">
-                Kläre zuerst die Reihenfolge. Hol dir deinen
-                Praxis-Wachstumsplan und entscheide danach, wie du weitergehen
-                möchtest.
+                Hol dir deinen persönlichen Wachstumsplan und finde heraus,
+                welcher Hebel dich deinem Ziel näherbringen kann.
               </p>
               <StartCTA className="mt-6 w-full sm:w-auto" />
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                Kostenlos · ohne Terminbuchung · deine nächsten drei Hebel
+                Dein persönlicher Plan ist kostenlos.
               </p>
             </div>
             <figure className="mx-auto w-full max-w-sm self-end lg:max-w-md">

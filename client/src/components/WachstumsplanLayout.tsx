@@ -68,14 +68,20 @@ export function WachstumsplanLayout({
     </div>
   );
 }
-export function GrowthProof({ compact = false }: { compact?: boolean }) {
+export function GrowthProof({
+  compact = false,
+  practiceCount = 200,
+}: {
+  compact?: boolean;
+  practiceCount?: number;
+}) {
   return (
     <div
       className={`mx-auto flex w-full flex-col items-center ${compact ? "max-w-xl gap-3" : "max-w-2xl gap-4"}`}
     >
       <TripleSeals />
       <p className="text-center text-[11px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">
-        Dreifach TÜV-zertifiziert · 200+ begleitete Physiopraxen
+        Dreifach TÜV-zertifiziert · {practiceCount}+ begleitete Physiopraxen
       </p>
     </div>
   );

@@ -13,9 +13,9 @@ export interface PageSEO {
 }
 
 export const SEO_CONFIG: Record<string, PageSEO> = {
-  praxisWachstumsplan: { title: `Dein Praxis-Wachstumsplan – Kostenlos | ${BRAND}`, description: "Finde deinen ersten Engpass, drei nächste Hebel und deinen 30-Tage-Startplan für mehr Gewinn bei weniger Behandlungsstunden.", canonical: `${BASE_URL}/praxis-wachstumsplan` },
+  praxisWachstumsplan: { title: `Dein Praxis-Wachstumsplan – Kostenlos | ${BRAND}`, description: "Erhalte deinen persönlichen Wachstumsplan für deinen aktuellen Engpass auf Basis des PhysioFreiheit-Systems. Mit Erfahrung aus über 270 betreuten Praxen.", canonical: `${BASE_URL}/praxis-wachstumsplan` },
   praxisWachstumsplanStart: { title: `Deinen Praxis-Wachstumsplan erstellen | ${BRAND}`, description: "Beschreibe deine Praxis und erhalte deinen persönlichen Wachstumsplan.", canonical: `${BASE_URL}/praxis-wachstumsplan/start` },
-  dankePraxisWachstumsplan: { title: `Dein Praxis-Wachstumsplan – Nächste Schritte | ${BRAND}`, description: "Prüfe deinen persönlichen Plan und besprich ihn freiwillig in einer kostenlosen Praxisanalyse.", canonical: `${BASE_URL}/danke-praxis-wachstumsplan` },
+  dankePraxisWachstumsplan: { title: `Dein Praxis-Wachstumsplan – Nächste Schritte | ${BRAND}`, description: "Prüfe den Status deines persönlichen Wachstumsplans und deine nächsten Schritte.", canonical: `${BASE_URL}/danke-praxis-wachstumsplan` },
   praxisWachstumsplanErgebnis: { title: `Dein persönlicher Praxis-Wachstumsplan | ${BRAND}`, description: "Dein privater Praxis-Wachstumsplan mit Engpass, Hebeln und 30-Tage-Startplan.", canonical: `${BASE_URL}/praxis-wachstumsplan/ergebnis` },
   home: {
     title: `Kostenlose Inhalte für Physiotherapie-Praxisinhaber | ${BRAND}`,
