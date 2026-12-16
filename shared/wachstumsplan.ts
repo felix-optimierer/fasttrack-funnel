@@ -22,7 +22,7 @@ export const growthAnswersSchema = z
   .object({
     teamSize: z.enum(TEAM_SIZE_OPTIONS),
     practiceName: z.string().trim().min(1).max(200),
-    location: z.string().trim().min(1).max(200),
+    location: z.string().trim().max(200).default(""),
     website: z.string().trim().min(3).max(1000),
     role: z.enum([
       "inhaber",
@@ -31,21 +31,26 @@ export const growthAnswersSchema = z
       "team",
       "sonstige",
     ]),
-    coDecisionMakers: short,
+    coDecisionMakers: short.default(""),
     goal: z.enum(GOAL_OPTIONS),
-    sites: z.number().int().min(1).max(100),
+    sites: z.number().int().min(1).max(100).nullable().default(null),
     therapistFte: count,
     openFte: count,
     demand: z.enum(["niedrig", "passend", "ueber-kapazitaet", "unklar"]),
     rooms: choice,
     viableWorkplace: choice,
-    onboardingOwner: choice,
+    onboardingOwner: choice.default("unklar"),
     applications: count,
+    referralApplications: count.default(null),
+    recruitingPeriod: z.enum(["month", "12-months"]).default("month"),
     interviews: count,
     hires: count,
-    responseTime: z.enum(["unter-24h", "1-3-tage", "mehr-3-tage", "unklar"]),
+    responseTime: z
+      .enum(["unter-24h", "1-3-tage", "mehr-3-tage", "unklar"])
+      .default("unklar"),
     ownerTreatmentHours: z.number().min(0).max(168).nullable(),
     ownerWorkHours: z.number().min(0).max(168).nullable(),
+    strategicHours: z.number().min(0).max(168).nullable().default(null),
     developmentTime: z.enum([
       "keine",
       "unter-1",
@@ -57,7 +62,13 @@ export const growthAnswersSchema = z
     revenue: numberOrUnknown,
     gkvPercent: z.number().min(0).max(100).nullable(),
     profit: z.number().min(-1000000).max(10000000).nullable(),
-    numbersQuality: z.enum(["tatsaechlich", "geschaetzt", "unbekannt"]),
+    numbersQuality: z.enum([
+      "tatsaechlich",
+      "geschaetzt",
+      "schwankend",
+      "unbekannt",
+    ]),
+    financialPeriod: z.enum(["month", "3-month-average"]).default("month"),
     agencySpend: numberOrUnknown,
     agencyTypes: z
       .array(
@@ -66,11 +77,18 @@ export const growthAnswersSchema = z
           "Website",
           "Recruiting",
           "SEO",
+          "GEO",
+          "Website-Erstellung",
+          "Website-Wartung",
+          "Social Media",
+          "Suchmaschinenwerbung",
+          "Werbeanzeigen",
+          "Mitarbeiter- und Therapeutengewinnung",
           "Sonstige",
           "Keine",
         ])
       )
-      .max(6),
+      .max(13),
     offers: z
       .array(
         z.enum([
@@ -83,30 +101,65 @@ export const growthAnswersSchema = z
       )
       .min(1)
       .max(5),
-    offerName: short,
-    price: numberOrUnknown,
-    additionalCosts: numberOrUnknown,
-    sales: count,
-    capacity: count,
-    valueBasis: z.enum(["netto", "brutto", "unklar"]),
-    recommendationProcess: choice,
-    recommendations: count,
+    offerName: short.default(""),
+    price: numberOrUnknown.default(null),
+    additionalCosts: numberOrUnknown.default(null),
+    sales: count.default(null),
+    capacity: count.default(null),
+    valueBasis: z.enum(["netto", "brutto", "unklar"]).default("unklar"),
+    recommendationProcess: choice.default("unklar"),
+    recommendations: count.default(null),
     bookings: count,
     activities: z.array(short).max(8),
     strengths: short,
     selfBottleneck: short,
     recurringTask: short,
-    delegatedOwner: short,
+    delegatedOwner: short.default(""),
     failedAttempts: z.string().max(1600),
-    targetTreatmentHours: z.number().min(0).max(168).nullable(),
-    targetExtraProfit: numberOrUnknown,
-    targetNewFte: count,
-    targetPeriod: short,
-    constraints: z.array(short).max(8),
+    targetTreatmentHours: z.number().min(0).max(168).nullable().default(null),
+    targetExtraProfit: numberOrUnknown.default(null),
+    targetNewFte: count.default(null),
+    targetPeriod: short.default(""),
+    targetGoal: z.string().max(1600).default(""),
+    effort: z
+      .enum(["klein", "regelmaessig", "konsequent", "unklar"])
+      .default("unklar"),
+    constraints: z.array(short).max(8).default([]),
     ownSystem: choice,
     extraContext: z.string().max(1600),
   })
   .superRefine((v, ctx) => {
+    // Current quiz requires these answers; historic monthly records remain readable.
+    if (v.financialPeriod === "3-month-average") {
+      for (const [key, message] of [
+        [
+          "recurringTask",
+          "Bitte nenne 1 bis 3 Aufgaben, die im Alltag bei dir hängen bleiben.",
+        ],
+        [
+          "failedAttempts",
+          "Bitte beschreibe, was bisher nicht funktioniert hat. Falls du noch nichts versucht hast, gib das kurz an.",
+        ],
+        [
+          "targetGoal",
+          "Bitte beschreibe das konkrete Ziel, das du in den nächsten 6 Monaten erreichen möchtest.",
+        ],
+      ] as const) {
+        if (!v[key].trim())
+          ctx.addIssue({ code: "custom", path: [key], message });
+      }
+    }
+    if (
+      v.referralApplications !== null &&
+      v.applications !== null &&
+      v.referralApplications > v.applications
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["referralApplications"],
+        message:
+          "Bewerbungen über Empfehlungen dürfen nicht über der Gesamtzahl der Bewerbungen liegen.",
+      });
     if (
       v.ownerTreatmentHours !== null &&
       v.ownerWorkHours !== null &&
@@ -150,7 +203,7 @@ export const EMPTY_GROWTH_ANSWERS: GrowthAnswers = {
   role: "inhaber",
   coDecisionMakers: "",
   goal: GOAL_OPTIONS[0],
-  sites: 1,
+  sites: null,
   therapistFte: null,
   openFte: null,
   demand: "unklar",
@@ -158,16 +211,20 @@ export const EMPTY_GROWTH_ANSWERS: GrowthAnswers = {
   viableWorkplace: "unklar",
   onboardingOwner: "unklar",
   applications: null,
+  referralApplications: null,
+  recruitingPeriod: "12-months",
   interviews: null,
   hires: null,
   responseTime: "unklar",
   ownerTreatmentHours: null,
   ownerWorkHours: null,
+  strategicHours: null,
   developmentTime: "unklar",
   revenue: null,
   gkvPercent: null,
   profit: null,
   numbersQuality: "unbekannt",
+  financialPeriod: "3-month-average",
   agencySpend: null,
   agencyTypes: [],
   offers: ["Noch nichts"],
@@ -190,6 +247,8 @@ export const EMPTY_GROWTH_ANSWERS: GrowthAnswers = {
   targetExtraProfit: null,
   targetNewFte: null,
   targetPeriod: "",
+  targetGoal: "",
+  effort: "unklar",
   constraints: [],
   ownSystem: "unklar",
   extraContext: "",

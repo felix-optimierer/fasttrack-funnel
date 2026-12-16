@@ -472,6 +472,27 @@ export function parsePracticePage(
       "hinweis"
     );
 
+  // Explicit public site counts, not a count of every address on a partial crawl.
+  const sitePatterns = [
+    /\b(?:unsere\s+Praxis\s+(?:hat|betreibt)|wir\s+(?:haben|betreiben)|wir\s+sind\s+(?:an|mit)|an\s+unseren)\s+(\d{1,3})\s+Standort(?:en|e)?\b/gi,
+    /\b(?:unsere|insgesamt)\s+(\d{1,3})\s+Standort(?:e|en)\b/gi,
+  ];
+  for (const pattern of sitePatterns)
+    for (const match of Array.from(fullText.matchAll(pattern)))
+      if (Number(match[1]) >= 1 && Number(match[1]) <= 100)
+        fact("Explizite Standortzahl laut Website", match[1]);
+
+  // Postal address context excludes unlabelled city mentions and agency credits.
+  $("address,footer,[itemprop='address']").each((_index, node) => {
+    const block = clean($(node).text(), 2000);
+    if (attribution.test(block)) return;
+    const place =
+      /\b\d{5}\s+([A-ZÄÖÜ][A-Za-zÄÖÜäöüß’' -]{1,70}?)(?=\s*(?:[,;|]|Telefon|Tel\.?|E-Mail|Email|Kontakt|Öffnungszeiten|$))/.exec(
+        block
+      )?.[1];
+    if (place) fact("Praxisort laut Website", clean(place, 100));
+  });
+
   // A person's name must be immediately adjacent to an explicit legal label.
   // No generic footer name, developer credit, logo alt text or domain inference.
   if (imprint) {
@@ -628,6 +649,8 @@ export function parsePracticePage(
             .join(", "),
           "hinweis"
         );
+        const place = clean(a.addressLocality, 100);
+        if (place) fact("Praxisort laut Website", place);
       }
       const rating = node.aggregateRating;
       if (
@@ -719,7 +742,7 @@ export function parsePracticePage(
     if (
       target.origin === origin &&
       target.pathname !== new URL(url).pathname &&
-      /(?:team|über[ -]?uns|ueber[ -]?uns|mitarbeiter|impressum|imprint|leistungen|behandlung|therapieangebot|karriere|jobs|stellen)/i.test(
+      /(?:team|über[ -]?uns|ueber[ -]?uns|mitarbeiter|impressum|imprint|leistungen|behandlung|therapieangebot|karriere|jobs|stellen|kontakt|standorte)/i.test(
         `${target.pathname} ${label}`
       ) &&
       !/\.(?:pdf|jpe?g|png|gif|webp|zip|docx?|mp4|svg|xml|json)$/i.test(

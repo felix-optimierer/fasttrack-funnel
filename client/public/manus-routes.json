@@ -107,6 +107,10 @@
     {
       "path": "/praxis-wachstumsplan/ergebnis",
       "title": "Privater Praxis-Wachstumsplan"
+    },
+    {
+      "path": "/praxis-wachstumsplan/start/:question",
+      "title": "Praxis-Wachstumsplan – Frage"
     }
   ]
 }

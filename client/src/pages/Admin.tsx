@@ -1,6 +1,7 @@
 // ADMIN-DASHBOARD (/admin) — 6-Tab Dashboard: Übersicht, Funnel, Submissions, CRM, Ad-Kosten, Einstellungen
 import { useState, useMemo, useCallback, DragEvent } from "react";
 import { DateRangePicker, type DateRangeValue } from "@/components/DateRangePicker";
+import { GrowthQuizFunnelStats } from "@/components/GrowthQuizFunnelStats";
 import { format, startOfWeek, startOfQuarter, subDays, parseISO, getISOWeek, getQuarter, getYear } from "date-fns";
 import { useLocation } from "wouter";
 import { SEO } from "@/components/SEO";
@@ -649,6 +650,7 @@ function FunnelTab({ dateRange }: { dateRange: DateRangeValue }) {
           </div>
         </section>
       )}
+      <GrowthQuizFunnelStats dateRange={dateRange} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { crawlPracticeWebsite } from "./crawl";
 import { buildGrowthPlan } from "./engine";
 import { addGrowthExplanation } from "./explanation";
 import { enrichGoogleProfile } from "./google";
+import { enrichAnswersFromWebsite } from "./websiteAnswers";
 import {
   deliverGrowthPlan,
   deliveryAdapterConfigured,
@@ -106,8 +107,16 @@ async function processGrowth(id: string, token: string) {
     if (!row?.lead_id) return;
     if (row.plan_status === "generating") {
       try {
-        const answers = jsonValue<GrowthAnswers>(row.answers_json)!;
         let analysis = jsonValue<WebsiteAnalysis>(row.analysis_json);
+        const answers = enrichAnswersFromWebsite(
+          jsonValue<GrowthAnswers>(row.answers_json)!,
+          analysis
+        );
+        await patchGrowthRow(
+          id,
+          { answers_json: JSON.stringify(answers) },
+          owner
+        );
         if (analysis && !row.ai_attempted) {
           analysis = await enrichGoogleProfile(analysis, answers);
           await patchGrowthRow(
@@ -175,7 +184,8 @@ async function processGrowth(id: string, token: string) {
       const plan = jsonValue<GrowthPlan>(row.plan_json)!;
       const tracking = jsonValue<GrowthTracking>(row.tracking_json) ?? {};
       const parts = contact.name.split(/\s+/);
-      const contextNote = `Praxis: ${answers.practiceName}; Ziel: ${answers.goal}; Engpass: ${plan.bottleneck.title}; Rolle: ${answers.role}; Mitentscheider: ${answers.coDecisionMakers || "nicht angegeben"}; Agenturkosten: ${answers.agencySpend === null ? "unbekannt" : answers.agencySpend + " EUR/Monat"}; Agenturen: ${answers.agencyTypes.join(", ") || "nicht angegeben"}; Planstatus: ready; WhatsAppstatus: ${row.delivery_status}; weiterer Kontakt gewünscht: ${contact.followupConsent ? "ja" : "nein"}.`;
+      const analysis = jsonValue<WebsiteAnalysis>(row.analysis_json);
+      const contextNote = `Praxis: ${answers.practiceName}; Region: ${answers.location || "unbekannt"}; Standorte: ${answers.sites ?? "unbekannt"}; Ziel: ${answers.goal}; Engpass: ${plan.bottleneck.title}; Rolle: ${answers.role}; Öffentliche Entscheider laut Website: ${analysis?.decisionMakers.join(", ") || "nicht ermittelt"}; Agenturkosten: ${answers.agencySpend === null ? "unbekannt" : answers.agencySpend + " EUR/Monat"}; Agenturen: ${answers.agencyTypes.join(", ") || "nicht angegeben"}; Planstatus: ready; WhatsAppstatus: ${row.delivery_status}; weiterer Kontakt gewünscht: ${contact.followupConsent ? "ja" : "nein"}.`;
       // CRM sees qualification and consent, not the private access token or full raw answers.
       const requestSignal = AbortSignal.timeout(60000);
       const result = await processLeadAutomation({

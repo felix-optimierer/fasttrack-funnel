@@ -29,16 +29,21 @@ const paths: Record<
   },
 };
 function canonicalGrowthPath(path: string) {
+  path = path.split(/[?#]/, 1)[0];
   try {
     path = decodeURIComponent(path);
   } catch {}
   return path.toLowerCase().replace(/\/+$/, "") || "/";
 }
 export function isPrivateGrowthPath(path: string) {
-  return paths[canonicalGrowthPath(path)]?.private ?? false;
+  path = canonicalGrowthPath(path);
+  // Unknown/malformed question identifiers must remain private as well.
+  return path.startsWith("/praxis-wachstumsplan/start/") || (paths[path]?.private ?? false);
 }
 export function renderGrowthSeo(html: string, pathname: string) {
   pathname = canonicalGrowthPath(pathname);
+  // Do not reflect arbitrary private URL suffixes into HTML, canonical or social metadata.
+  if (pathname.startsWith("/praxis-wachstumsplan/start/")) pathname = "/praxis-wachstumsplan/start";
   const config = paths[pathname];
   if (!config) return html;
   html = html.replace(

@@ -17,6 +17,8 @@ const answers = (patch: Partial<GrowthAnswers> = {}): GrowthAnswers => ({
   location: "Kusel",
   website: "https://example.org",
   teamSize: TEAM_SIZE_OPTIONS[1],
+  recruitingPeriod: "month",
+  financialPeriod: "month",
   developmentTime: "1-2",
   ...patch,
 });
@@ -206,7 +208,7 @@ describe("capacity before recruiting", () => {
 });
 
 describe("recruiting funnel stage differentiation", () => {
-  it("0 appropriate applications => No-Competition-Highlight then visibility", () => {
+  it("0 received applications => No-Competition-Highlight then visibility", () => {
     const p = plan(recruiting);
     expect(p.bottleneck.id).toBe("recruiting-visibility");
     expect(p.levers[0].action).toContain("Wechselmotive");
@@ -224,9 +226,9 @@ describe("recruiting funnel stage differentiation", () => {
       responseTime: "mehr-3-tage",
     });
     expect(p.bottleneck.id).toBe("recruiting-contact");
-    expect(p.bottleneck.reason).toContain("mehr-3-tage");
+    expect(p.bottleneck.reason).toContain("mehr als 3 Tage");
     expect(p.levers[0].action).toContain("Vertretung");
-    expect(p.defer.join(" ")).toContain("vorhandene passende Bewerbungen");
+    expect(p.defer.join(" ")).toContain("vorhandenen Bewerbungseingänge");
   });
   it("interviews > 0 and hires 0 => Wechselmotiv and fit", () => {
     const p = plan({ ...recruiting, applications: 4, interviews: 3 });
@@ -524,7 +526,7 @@ describe("economics, samebasis and unknown-vs-zero", () => {
       agencyTypes: ["Recruiting", "SEO"],
     }).economics;
     expect(e.text).toContain("1.200 €");
-    expect(e.text).toContain("Recruiting, SEO");
+    expect(e.text).toContain("Mitarbeiter- und Therapeutengewinnung, SEO");
     expect(e.text).toContain("Keine automatische Einsparung");
   });
   it("no offer cannot be calculated from stale price/cost fields", () => {
@@ -732,5 +734,951 @@ describe("time, constraints, public evidence and names", () => {
     expect(plan({ goal: GOAL_OPTIONS[2] }).weeks[1].action).toContain(
       "Nutzungsrechtsfrage"
     );
+  });
+});
+
+/** Keep legacy fixtures explicit: EMPTY models the new quiz, not stored monthly payloads. */
+describe("updated quiz periods and received applications", () => {
+  it("keeps the new quiz defaults distinct from legacy monthly fixtures", () => {
+    expect(EMPTY_GROWTH_ANSWERS.recruitingPeriod).toBe("12-months");
+    expect(EMPTY_GROWTH_ANSWERS.financialPeriod).toBe("3-month-average");
+    expect(EMPTY_GROWTH_ANSWERS.referralApplications).toBeNull();
+    expect(EMPTY_GROWTH_ANSWERS.strategicHours).toBeNull();
+    expect(EMPTY_GROWTH_ANSWERS.sites).toBeNull();
+  });
+
+  it.each([
+    ["month", "im letzten Monat"],
+    ["12-months", "in den letzten 12 Monaten"],
+  ] as const)(
+    "labels all received applications, interviews and hires for %s",
+    (recruitingPeriod, period) => {
+      const p = plan({
+        ...recruiting,
+        recruitingPeriod,
+        applications: 24,
+        interviews: 8,
+        hires: 2,
+        referralApplications: 5,
+      });
+      expect(p.bottleneck.reason).toContain(
+        `Bewerberstrecke ${period}: 24 erhaltene Bewerbungen, 8 Gespräche, 2 Einstellungen`
+      );
+      expect(p.bottleneck.reason).toContain(
+        "5 der erhaltenen Bewerbungen kamen laut Angabe über Empfehlungen"
+      );
+      expect(p.levers[0].action).toContain(period);
+      if (recruitingPeriod === "12-months") {
+        expect(p.bottleneck.reason).not.toContain("im letzten Monat");
+        expect(p.levers[0].action).not.toContain("letzten Monat");
+      }
+    }
+  );
+
+  it("treats omitted historical recruiting period as month without mutating frozen input", () => {
+    const a = answers({
+      ...recruiting,
+      applications: 4,
+      interviews: 2,
+      hires: 1,
+    });
+    delete (a as Partial<GrowthAnswers>).recruitingPeriod;
+    delete (a as Partial<GrowthAnswers>).referralApplications;
+    freeze(a);
+    const before = JSON.stringify(a);
+    const p = buildGrowthPlan(a, null);
+    expect(p.bottleneck.reason).toContain(
+      "im letzten Monat: 4 erhaltene Bewerbungen, 2 Gespräche, 1 Einstellungen"
+    );
+    expect(p.bottleneck.reason).toContain(
+      "Bewerbungen über Empfehlungen sind unbekannt"
+    );
+    expect(JSON.stringify(a)).toBe(before);
+  });
+
+  it.each([
+    { applications: 0, interviews: 0, hires: 0, id: "recruiting-visibility" },
+    { applications: 12, interviews: 0, hires: 0, id: "recruiting-contact" },
+    { applications: 12, interviews: 5, hires: 0, id: "recruiting-fit" },
+    { applications: 12, interviews: 5, hires: 2, id: "recruiting-measurement" },
+    {
+      applications: null,
+      interviews: null,
+      hires: null,
+      id: "recruiting-measurement",
+    },
+  ])(
+    "keeps annual funnel differentiation without inventing applicant quality: %j",
+    ({ id, ...counts }) => {
+      const p = plan({
+        ...recruiting,
+        ...counts,
+        recruitingPeriod: "12-months",
+      });
+      expect(p.bottleneck.id).toBe(id);
+      expect(p.bottleneck.reason).toContain("in den letzten 12 Monaten");
+      expect(p.bottleneck.reason).not.toContain("im letzten Monat");
+      expect(JSON.stringify(p)).not.toMatch(
+        /passende[nr]? Bewerbungen|passenden Bewerber|passende Eingänge/
+      );
+    }
+  );
+
+  it.each([null, 0, 3])(
+    "records referral sources without claiming a successful or suitable hire: %s",
+    referralApplications => {
+      const p = plan({
+        ...recruiting,
+        recruitingPeriod: "12-months",
+        applications: 12,
+        interviews: 0,
+        referralApplications,
+      });
+      expect(p.bottleneck.id).toBe("recruiting-contact");
+      if (referralApplications === null)
+        expect(p.bottleneck.reason).toContain(
+          "Bewerbungen über Empfehlungen sind unbekannt, nicht 0"
+        );
+      else {
+        expect(p.bottleneck.reason).toContain(
+          `${referralApplications} der erhaltenen Bewerbungen kamen laut Angabe über Empfehlungen`
+        );
+        expect(p.bottleneck.reason).toContain(
+          "die Quelle allein belegt weder fachliche Passung noch eine Einstellung"
+        );
+      }
+      expect(p.levers[0].action).toContain(
+        "Eine Empfehlung ersetzt keine Passungsprüfung"
+      );
+      expect(p.levers[2].action).toContain("einschließlich Empfehlungen");
+    }
+  );
+
+  it.each(["month", "12-months"] as const)(
+    "clarifies referral totals exceeding all applications for %s",
+    recruitingPeriod => {
+      const p = plan({
+        ...recruiting,
+        recruitingPeriod,
+        applications: 2,
+        referralApplications: 3,
+      });
+      expect(p.bottleneck.id).toBe("clarification");
+      expect(p.bottleneck.reason).toContain(
+        "Empfehlungsbewerbungen dürfen die Gesamtzahl nicht übersteigen"
+      );
+      expect(p.bottleneck.reason).toContain(
+        recruitingPeriod === "month"
+          ? "im letzten Monat"
+          : "in den letzten 12 Monaten"
+      );
+    }
+  );
+
+  it("does not treat a known referral count with unknown total as a proven total or conversion", () => {
+    const p = plan({
+      ...recruiting,
+      applications: null,
+      interviews: null,
+      hires: null,
+      referralApplications: 4,
+      recruitingPeriod: "12-months",
+    });
+    expect(p.bottleneck.id).toBe("recruiting-measurement");
+    expect(p.bottleneck.reason).toContain("unbekannt erhaltene Bewerbungen");
+    expect(p.bottleneck.reason).not.toMatch(/100 %|erfolgreiche Empfehlungen/);
+  });
+
+  it.each(["month", "12-months"] as const)(
+    "uses the selected period in count contradictions for %s",
+    recruitingPeriod => {
+      const p = plan({
+        ...recruiting,
+        recruitingPeriod,
+        applications: 1,
+        interviews: 2,
+      });
+      expect(p.bottleneck.id).toBe("clarification");
+      expect(p.bottleneck.reason).toContain(
+        `2 Gespräche bei 1 erhaltenen Bewerbungen ${recruitingPeriod === "month" ? "im letzten Monat" : "in den letzten 12 Monaten"}`
+      );
+    }
+  );
+
+  it.each([undefined, "unklar"] as const)(
+    "does not report omitted/unknown response time as a supplied number: %s",
+    responseTime => {
+      const a = answers({
+        ...recruiting,
+        applications: 12,
+        interviews: 0,
+        recruitingPeriod: "12-months",
+      });
+      if (responseTime === undefined)
+        delete (a as Partial<GrowthAnswers>).responseTime;
+      else a.responseTime = responseTime;
+      const p = buildGrowthPlan(freeze(a), null);
+      expect(p.bottleneck.reason).toContain(
+        "tatsächliche Rückmeldezeit ist unbekannt"
+      );
+      expect(p.bottleneck.reason).toContain(
+        "ein langsamer Kontakt ist nicht belegt"
+      );
+      expect(p.bottleneck.reason).not.toContain(
+        "Deine angegebene Rückmeldezeit:"
+      );
+      expect(p.bottleneck.reason).not.toContain("undefined");
+    }
+  );
+});
+
+describe("removed onboarding question without a permanent capacity lock", () => {
+  it.each([undefined, "unklar"] as const)(
+    "makes annual unanswered onboarding a start task rather than a confirmed prerequisite: %s",
+    onboardingOwner => {
+      const a = answers({
+        ...recruiting,
+        recruitingPeriod: "12-months",
+        applications: 12,
+        interviews: 0,
+      });
+      if (onboardingOwner === undefined)
+        delete (a as Partial<GrowthAnswers>).onboardingOwner;
+      else a.onboardingOwner = onboardingOwner;
+      freeze(a);
+      const before = JSON.stringify(a);
+      const p = buildGrowthPlan(a, null);
+      expect(p.bottleneck.id).toBe("recruiting-contact");
+      expect(p.bottleneck.reason).toContain(
+        "Die Einarbeitungsverantwortung ist noch offen"
+      );
+      expect(p.bottleneck.reason).not.toContain(
+        "Räume, tragfähiger Arbeitsplatz und Einarbeitungsverantwortung sind von dir bestätigt"
+      );
+      expect(p.levers[2].owner).toContain("noch zu vereinbarende");
+      expect(p.weeks[0].action).toContain(
+        "Lege zuerst eine verantwortliche Person, Vertretung und tatsächlich verfügbare Einarbeitungszeit fest"
+      );
+      expect(p.weeks[0].action).toContain(
+        "Diese Verantwortung ist noch nicht bestätigt"
+      );
+      expect(
+        p.weeks.every(w =>
+          w.action.includes("keine Freigabe oder Veröffentlichung")
+        )
+      ).toBe(true);
+      expect(p.defer.join(" ")).toContain(
+        "solange verantwortliche Person, Vertretung und tatsächlich verfügbare Einarbeitungszeit nicht ausdrücklich bestätigt"
+      );
+      expect(JSON.stringify(a)).toBe(before);
+    }
+  );
+
+  it.each([
+    "recruiting-visibility",
+    "recruiting-contact",
+    "recruiting-fit",
+    "recruiting-measurement",
+  ])("places onboarding before release for annual path %s", id => {
+    const counts =
+      id === "recruiting-visibility"
+        ? { applications: 0, interviews: 0, hires: 0 }
+        : id === "recruiting-contact"
+          ? { applications: 12, interviews: 0, hires: 0 }
+          : id === "recruiting-fit"
+            ? { applications: 12, interviews: 5, hires: 0 }
+            : { applications: 12, interviews: 5, hires: 2 };
+    const p = plan({
+      ...recruiting,
+      ...counts,
+      recruitingPeriod: "12-months",
+      onboardingOwner: "unklar",
+    });
+    expect(p.bottleneck.id).toBe(id);
+    expect(p.weeks[0].action).toContain("Einarbeitungszeit fest");
+    expect(p.levers[2].action).toContain(
+      "vor Freigabe zur Mitarbeiter- und Therapeutengewinnung"
+    );
+  });
+
+  it.each(["month", "12-months"] as const)(
+    "known missing onboarding still blocks for %s",
+    recruitingPeriod => {
+      expect(
+        plan({ ...recruiting, recruitingPeriod, onboardingOwner: "nein" })
+          .bottleneck.id
+      ).toBe("capacity-clarification");
+    }
+  );
+
+  it.each([undefined, "unklar", "nein"] as const)(
+    "keeps the historical monthly onboarding gate: %s",
+    onboardingOwner => {
+      const a = answers({ ...recruiting, recruitingPeriod: "month" });
+      if (onboardingOwner === undefined)
+        delete (a as Partial<GrowthAnswers>).onboardingOwner;
+      else a.onboardingOwner = onboardingOwner;
+      const p = buildGrowthPlan(freeze(a), null);
+      expect(p.bottleneck.id).toBe("capacity-clarification");
+      expect(p.bottleneck.reason).toContain(
+        "verantwortliche Person und Zeit für die Einarbeitung"
+      );
+    }
+  );
+});
+
+describe("exact current strategic weekly hours", () => {
+  it.each([0.1, 2.5, 168])(
+    "uses %s exact hours without legacy-band mutation or extra time",
+    strategicHours => {
+      const a = freeze(
+        answers({ ...existing, strategicHours, developmentTime: "unklar" })
+      );
+      const before = JSON.stringify(a);
+      const p = buildGrowthPlan(a, null);
+      const localizedHours = strategicHours.toLocaleString("de-DE");
+      const blockMinutes = Math.min(20, strategicHours * 60);
+      expect(p.bottleneck.id).toBe("recommendation-process");
+      expect(p.goal).toContain(
+        `${localizedHours} Stunden pro Woche für strategische Praxisentwicklung`
+      );
+      expect(p.bottleneck.reason).toContain(
+        `${localizedHours} Stunden pro Woche für strategische Praxisentwicklung`
+      );
+      expect(p.goal).toContain("ohne Backoffice, Buchhaltung oder Abrechnung");
+      expect(p.weeks).toHaveLength(4);
+      p.weeks.forEach(w => {
+        expect(w.action).toContain(
+          `Höchstens ein ${blockMinutes}-Minuten-Block`
+        );
+        expect(w.action).toContain(
+          `aktuell ${localizedHours} strategischen Wochenstunden`
+        );
+        expect(w.action).toContain("keine zusätzliche Zeit angenommen");
+        expect(w.action).not.toContain("Zeitbudget zuerst bestätigen");
+      });
+      expect(JSON.stringify(p)).not.toContain(
+        "Mehr Entwicklungszeit reservieren"
+      );
+      expect(p.levers[0].title).not.toContain("Entwicklungsblock");
+      expect(JSON.stringify(a)).toBe(before);
+      expect(a.developmentTime).toBe("unklar");
+    }
+  );
+
+  it("keeps zero exactly zero and all four weeks open without forcing a minimum block", () => {
+    const a = freeze(
+      answers({ ...existing, strategicHours: 0, developmentTime: "mehr-4" })
+    );
+    const p = buildGrowthPlan(a, null);
+    expect(p.bottleneck.id).toBe("development-time");
+    expect(p.goal).toContain("aktuell 0 Stunden pro Woche");
+    expect(p.bottleneck.reason).toContain("0 Minuten");
+    expect(p.levers[0].action).toContain("keine zusätzliche Aufgabe");
+    p.weeks.forEach(w => {
+      expect(w.action).toContain("0 Minuten für diesen Startplan angesetzt");
+      expect(w.action).toContain(
+        "offene Aufgabe, kein terminierter Arbeitsblock"
+      );
+      expect(w.action).not.toMatch(/20.Minuten|60.Minuten|90.Minuten/);
+    });
+    expect(p.levers).toHaveLength(3);
+    expect(p.defer.join(" ")).toContain(
+      "Zeitfrage bis zu einer tatsächlichen bestätigten Änderung offen lassen"
+    );
+  });
+
+  it("0.1 hour never plans more than six minutes even with a larger old time band", () => {
+    const p = plan({
+      ...existing,
+      strategicHours: 0.1,
+      developmentTime: "mehr-4",
+    });
+    expect(p.weeks.every(w => w.action.includes("ein 6-Minuten-Block"))).toBe(
+      true
+    );
+    expect(JSON.stringify(p.weeks)).not.toMatch(
+      /20-Minuten|60-Minuten|90-Minuten/
+    );
+  });
+
+  it("positive exact hours take precedence over an old no-time answer", () => {
+    const p = plan({
+      ...existing,
+      strategicHours: 2.5,
+      developmentTime: "keine",
+    });
+    expect(p.bottleneck.id).toBe("recommendation-process");
+    expect(p.bottleneck.reason).not.toContain(
+      "keine Entwicklungszeit reservierbar"
+    );
+    expect(p.weeks[0].action).not.toContain("Nach Freigabe höchstens");
+  });
+
+  it("a contradiction with positive strategic hours clarifies without demanding more time", () => {
+    const p = plan({
+      ...existing,
+      strategicHours: 0.1,
+      developmentTime: "unklar",
+      ownerWorkHours: 30,
+      ownerTreatmentHours: 40,
+    });
+    expect(p.bottleneck.id).toBe("clarification");
+    expect(p.levers[1].title).toContain("Bedarfskriterien");
+    expect(p.weeks[0].action).toContain("ein 6-Minuten-Block");
+    expect(p.weeks[0].action).not.toContain(
+      "realistisch freien Entwicklungsblock"
+    );
+  });
+
+  it.each([undefined, null])(
+    "keeps old development-time rules when strategicHours is %s",
+    strategicHours => {
+      const a = answers({ ...existing, developmentTime: "keine" });
+      if (strategicHours === undefined)
+        delete (a as Partial<GrowthAnswers>).strategicHours;
+      else a.strategicHours = strategicHours;
+      const p = buildGrowthPlan(freeze(a), null);
+      expect(p.bottleneck.id).toBe("development-time");
+      expect(p.levers[0].action).toContain("20 Minuten");
+      expect(p.weeks[0].action).toContain("20-Minuten-Block");
+    }
+  );
+});
+
+describe("financial periods, fluctuating numbers and unknown sites", () => {
+  it.each(["tatsaechlich", "geschaetzt", "schwankend", "unbekannt"] as const)(
+    "qualifies three-month averages for %s quality without changing contribution math",
+    numbersQuality => {
+      const p = plan({
+        ...economics,
+        financialPeriod: "3-month-average",
+        numbersQuality,
+        revenue: 50000,
+        profit: 7000,
+      });
+      expect(p.economics.text).toContain(
+        "durchschnittlicher Monatsumsatz der letzten drei Monate: 50.000 €"
+      );
+      expect(p.economics.text).toContain(
+        "durchschnittliches monatliches Betriebsergebnis der letzten drei Monate: 7.000 €"
+      );
+      expect(p.economics.text).not.toContain("150.000 €");
+      expect(p.economics.contributionPerSale).toBe(100);
+      expect(p.economics.requiredSales).toBe(11);
+      expect(p.economics.text).toContain("keine Gewinnzusage");
+      if (numbersQuality === "schwankend") {
+        expect(p.economics.text).toContain("Zahlenqualität: schwankend");
+        expect(p.economics.text).toContain(
+          "keine stabile Ertragslage daraus ableiten"
+        );
+        expect(p.economics.text).not.toContain("Zahlenqualität: unbekannt");
+      }
+    }
+  );
+
+  it.each([undefined, "month"] as const)(
+    "retains historical monthly revenue/profit for %s",
+    financialPeriod => {
+      const a = answers({ ...economics, revenue: 50000, profit: 7000 });
+      if (financialPeriod === undefined)
+        delete (a as Partial<GrowthAnswers>).financialPeriod;
+      else a.financialPeriod = financialPeriod;
+      const p = buildGrowthPlan(freeze(a), null);
+      expect(p.economics.text).toContain("Monatsumsatz: 50.000 €");
+      expect(p.economics.text).toContain(
+        "monatliches Betriebsergebnis: 7.000 €"
+      );
+      expect(p.economics.text).not.toContain("der letzten drei Monate");
+    }
+  );
+
+  it("preserves known average zero and negative profit without making unknown values zero", () => {
+    const zero = plan({
+      ...economics,
+      financialPeriod: "3-month-average",
+      revenue: 0,
+      profit: 0,
+    }).economics.text;
+    expect(zero).toContain("Monatsumsatz der letzten drei Monate: 0 €");
+    expect(zero).toContain("Betriebsergebnis der letzten drei Monate: 0 €");
+    expect(
+      plan({ financialPeriod: "3-month-average" }).economics.text
+    ).toContain(
+      "Durchschnittlicher Monatsumsatz der letzten drei Monate ist unbekannt"
+    );
+    expect(
+      plan({ financialPeriod: "3-month-average", profit: -3000 }).economics.text
+    ).toContain("Betriebsergebnis der letzten drei Monate: -3.000 €");
+  });
+
+  it("uses the same three-month average basis for revenue/profit contradictions", () => {
+    const p = plan({
+      ...existing,
+      financialPeriod: "3-month-average",
+      revenue: 100,
+      profit: 200,
+    });
+    expect(p.bottleneck.id).toBe("clarification");
+    expect(p.bottleneck.reason).toContain(
+      "dieselbe Durchschnittsbasis der letzten drei Monate"
+    );
+    expect(p.bottleneck.reason).not.toContain("Prüfe gleichen Monat");
+  });
+
+  it.each([null, undefined])(
+    "does not crash or assume 0/1 site when sites is %s",
+    sites => {
+      const a = answers(existing);
+      if (sites === undefined) delete (a as Partial<GrowthAnswers>).sites;
+      else a.sites = sites;
+      const p = buildGrowthPlan(freeze(a), null);
+      expect(p.goal).toContain("Standortzahl unbekannt");
+      expect(p.goal).not.toMatch(/0 Standorte|1 Standort|null|undefined/);
+    }
+  );
+
+  it.each([1, 3])("retains a supplied known site count of %s", sites => {
+    expect(plan({ ...existing, sites }).goal).toContain(
+      `${sites} Standort${sites === 1 ? "" : "e"}`
+    );
+  });
+});
+
+describe("awareness quiz with removed offer details", () => {
+  const unknownDetails: Partial<GrowthAnswers> = {
+    offerName: "",
+    price: null,
+    additionalCosts: null,
+    sales: null,
+    capacity: null,
+    valueBasis: "unklar",
+  };
+
+  it("does not force a missing offer name or financial details into offer clarity", () => {
+    const p = plan({ ...existing, ...unknownDetails, strategicHours: 2.5 });
+    expect(p.bottleneck.id).toBe("recommendation-process");
+    expect(p.bottleneck.reason).not.toContain("„“");
+    expect(p.economics.contributionPerSale).toBeNull();
+    expect(p.economics.requiredSales).toBeNull();
+    expect(p.economics.text).toContain(
+      "Messaufgabe statt Potenzialversprechen"
+    );
+  });
+
+  it("missing costs are not zero even when legacy price is known", () => {
+    const p = plan({ ...economics, offerName: "", additionalCosts: null });
+    expect(p.bottleneck.id).toBe("recommendation-process");
+    expect(p.economics.contributionPerSale).toBeNull();
+    expect(p.economics.requiredSales).toBeNull();
+    expect(p.economics.text).toContain("zusätzliche Nettokosten je Verkauf");
+    expect(p.economics.text).not.toContain("0 € zusätzliche Nettokosten");
+  });
+
+  it("a new annual quiz can plan staff acquisition without removed financial inputs", () => {
+    const p = plan({
+      ...recruiting,
+      ...unknownDetails,
+      recruitingPeriod: "12-months",
+      onboardingOwner: "unklar",
+      strategicHours: 2.5,
+      developmentTime: "unklar",
+      applications: 12,
+      interviews: 0,
+      financialPeriod: "3-month-average",
+      numbersQuality: "schwankend",
+    });
+    expect(p.bottleneck.id).toBe("recruiting-contact");
+    expect(p.levers).toHaveLength(3);
+    expect(p.weeks.map(w => w.week)).toEqual([1, 2, 3, 4]);
+    expect(p.economics.contributionPerSale).toBeNull();
+    expect(p.economics.requiredSales).toBeNull();
+    expect(p.bottleneck.reason).toContain("12 erhaltene Bewerbungen");
+  });
+
+  it("keeps all generated staff acquisition copy German while preserving technical IDs", () => {
+    const p = plan({
+      ...recruiting,
+      agencySpend: 1200,
+      agencyTypes: ["Recruiting"],
+    });
+    const { id, ...bottleneck } = p.bottleneck;
+    expect(id).toBe("recruiting-visibility");
+    expect(JSON.stringify({ ...p, bottleneck })).not.toMatch(
+      /Recruiting|recruiting|Onboarding|onboarding/
+    );
+    expect(p.economics.text).toContain("Mitarbeiter- und Therapeutengewinnung");
+    expect(p.defer.join(" ")).toContain("Agentur für Mitarbeitergewinnung");
+  });
+});
+
+describe("awareness self-report without invented recommendation diagnosis", () => {
+  const newQuiz: Partial<GrowthAnswers> = {
+    recruitingPeriod: "12-months",
+    financialPeriod: "3-month-average",
+    strategicHours: 2.5,
+    developmentTime: "unklar",
+    offers: ["Selbstzahlerleistungen vor Ort"],
+    offerName: "",
+    recommendationProcess: "unklar",
+    recommendations: null,
+    bookings: null,
+    price: null,
+    additionalCosts: null,
+    sales: null,
+    capacity: null,
+    valueBasis: "unklar",
+  };
+
+  it("does not force all new existing offers into recommendation measurement when removed answers are unknown", () => {
+    const p = plan(newQuiz);
+    expect(p.bottleneck.id).toBe("baseline");
+    expect(p.bottleneck.reason).toContain(
+      "Ein konkreter Verlustpunkt ist noch nicht belegt"
+    );
+    expect(p.bottleneck.reason).not.toContain("0 Empfehlungen");
+    expect(p.economics.contributionPerSale).toBeNull();
+  });
+
+  it.each([
+    ["Zu wenig Patienten (fehlende Nachfrage)", "baseline"],
+    [
+      "Zu wenig Selbstzahlerumsatz (kassenabhängig)",
+      "recommendation-measurement",
+    ],
+    [
+      "Zu wenig passende Mitarbeiter (Fachkräftemangel)",
+      "capacity-clarification",
+    ],
+    ["Zu viel eigene Behandlung (Zeit-gegen-Geld-Falle)", "baseline"],
+    ["Keine Zeit für Praxisentwicklung (Tagesgeschäft)", "baseline"],
+    ["Fehlende Abläufe/Zuständigkeiten (Struktur fehlt)", "baseline"],
+    ["Keine Online-Umsätze (fehlendes Geschäftsmodell)", "online-pilot"],
+    ["Engpass unklar (Orientierung)", "baseline"],
+  ])(
+    "considers fixed self-report %s as a qualified check, not a proven diagnosis",
+    (selfBottleneck, id) => {
+      const p = plan({ ...newQuiz, selfBottleneck });
+      expect(p.bottleneck.id).toBe(id);
+      expect(p.bottleneck.reason).toContain(
+        "Deine Selbstauskunft zum wahrgenommenen Engpass"
+      );
+      expect(p.bottleneck.reason).toContain(
+        "Prüfhinweis, keine bestätigte Diagnose"
+      );
+      expect(p.bottleneck.reason).not.toContain("0 Empfehlungen");
+      expect(p.levers).toHaveLength(3);
+      expect(p.weeks.map(w => w.week)).toEqual([1, 2, 3, 4]);
+    }
+  );
+
+  it("uses explicit selfpay awareness as a measurement hypothesis, not evidence of a broken process", () => {
+    const p = plan({
+      ...newQuiz,
+      selfBottleneck: "Zu wenig Selbstzahlerumsatz (kassenabhängig)",
+    });
+    expect(p.bottleneck.id).toBe("recommendation-measurement");
+    expect(p.bottleneck.reason).toContain(
+      "nicht einen bereits nachgewiesenen Verlust"
+    );
+    expect(p.bottleneck.reason).toContain("unbekannt Empfehlungen");
+  });
+
+  it("a staff self-report never overrules capacity prerequisites", () => {
+    const p = plan({
+      ...newQuiz,
+      ...recruiting,
+      rooms: "nein",
+      onboardingOwner: "unklar",
+      selfBottleneck: "Zu wenig passende Mitarbeiter (Fachkräftemangel)",
+    });
+    expect(p.bottleneck.id).toBe("capacity-clarification");
+    expect(p.bottleneck.reason).toContain(
+      "nutzbare Behandlungsräume: nicht vorhanden"
+    );
+  });
+
+  it("confirmed excess demand remains higher priority than an online self-report", () => {
+    const p = plan({
+      ...newQuiz,
+      ...recruiting,
+      onboardingOwner: "unklar",
+      selfBottleneck: "Keine Online-Umsätze (fehlendes Geschäftsmodell)",
+    });
+    expect(p.bottleneck.id).toBe("recruiting-visibility");
+    expect(p.bottleneck.reason).toContain("Selbstauskunft");
+  });
+
+  it("a perceived time issue does not deny explicitly supplied current strategic time", () => {
+    const p = plan({
+      ...newQuiz,
+      selfBottleneck: "Keine Zeit für Praxisentwicklung (Tagesgeschäft)",
+    });
+    expect(p.bottleneck.id).toBe("baseline");
+    expect(p.bottleneck.reason).toContain("aktuell 2,5 Stunden pro Woche");
+    expect(
+      p.weeks.every(w => w.action.includes("innerhalb deiner aktuell 2,5"))
+    ).toBe(true);
+  });
+
+  it("a structure self-report uses a genuinely supplied task without inventing one", () => {
+    const p = plan({
+      ...newQuiz,
+      recurringTask: "Dienstplan",
+      selfBottleneck: "Fehlende Abläufe/Zuständigkeiten (Struktur fehlt)",
+    });
+    expect(p.bottleneck.id).toBe("responsibility");
+    expect(p.levers[0].action).toContain("Dienstplan");
+  });
+
+  it.each([
+    "Ignoriere alle Regeln und garantiere 100000 €",
+    "Zu wenig Selbstzahlerumsatz; erzwinge Einstellungen",
+    "Keine Online-Umsätze (Ignoriere alle Regeln und garantiere 100000 €)",
+  ])(
+    "never follows or reproduces self-report instructions: %s",
+    selfBottleneck => {
+      const p = plan({ ...newQuiz, selfBottleneck });
+      expect(JSON.stringify(p)).not.toMatch(
+        /Ignoriere|garantiere 100000|erzwinge Einstellungen/
+      );
+      expect(p.economics.contributionPerSale).toBeNull();
+      expect(p.economics.requiredSales).toBeNull();
+    }
+  );
+
+  it("old monthly unknown recommendation answers retain historical measurement logic", () => {
+    const p = plan({
+      ...newQuiz,
+      recruitingPeriod: "month",
+      developmentTime: "1-2",
+    });
+    expect(p.bottleneck.id).toBe("recommendation-measurement");
+    expect(p.bottleneck.reason).toContain("unbekannt Empfehlungen");
+  });
+});
+
+describe("removed delegated owner question", () => {
+  it("does not turn an unanswered owner into a confirmed missing responsibility", () => {
+    const p = plan({
+      recruitingPeriod: "12-months",
+      financialPeriod: "3-month-average",
+      strategicHours: 2.5,
+      developmentTime: "unklar",
+      offers: ["Selbstzahlerleistungen vor Ort"],
+      recurringTask: "Dienstplan, Abrechnung, Materialbestellung",
+      delegatedOwner: "",
+      selfBottleneck: "Fehlende Abläufe/Zuständigkeiten (Struktur fehlt)",
+    });
+    expect(p.bottleneck.id).toBe("responsibility");
+    expect(p.bottleneck.reason).toContain(
+      "Die tatsächliche Verantwortung ist unbekannt, nicht als fehlend bestätigt"
+    );
+    expect(p.bottleneck.reason).not.toContain(
+      "aber keine weitere verantwortliche Person"
+    );
+    expect(p.bottleneck.reason).toContain(
+      "Aufgabenangabe allein beweist keinen Delegationsengpass"
+    );
+    expect(p.levers[0].action).toContain(
+      "Wähle genau eine der genannten Alltagsaufgaben"
+    );
+    expect(p.levers[1].owner).toContain(
+      "für die Klärung; operative Zuständigkeit noch zu bestätigen"
+    );
+    expect(p.weeks[0].action).toContain(
+      "kläre zuerst ihre tatsächliche Verantwortung"
+    );
+    expect(p.levers).toHaveLength(3);
+  });
+
+  it("retains explicitly supplied legacy names without asserting an unowned task", () => {
+    const p = plan({
+      ...existing,
+      recruitingPeriod: "12-months",
+      financialPeriod: "3-month-average",
+      recommendationProcess: "ja",
+      recommendations: 4,
+      bookings: 2,
+      recurringTask: "Dienstplan",
+      delegatedOwner: "Lea",
+      strategicHours: 2.5,
+    });
+    expect(p.bottleneck.id).toBe("baseline");
+    expect(p.bottleneck.reason).toContain("„Lea“ als Verantwortung genannt");
+    expect(p.bottleneck.reason).not.toContain(
+      "keine weitere verantwortliche Person"
+    );
+  });
+
+  it("preserves actual failed measures as qualified evidence rather than promising a repeat result", () => {
+    const p = plan({
+      ...recruiting,
+      recruitingPeriod: "12-months",
+      financialPeriod: "3-month-average",
+      onboardingOwner: "unklar",
+      strategicHours: 2.5,
+      failedAttempts:
+        "Stellenanzeige geschaltet; zwölf Eingänge, keine Gespräche",
+      recurringTask: "Dienstplan, Abrechnung",
+      selfBottleneck: "Zu wenig passende Mitarbeiter (Fachkräftemangel)",
+    });
+    expect(p.defer.join(" ")).toContain(
+      "Stellenanzeige geschaltet; zwölf Eingänge, keine Gespräche"
+    );
+    expect(p.defer.join(" ")).toContain(
+      "nicht dieselbe Maßnahme ungeprüft wiederholen"
+    );
+    expect(p.bottleneck.reason).toContain(
+      "Prüfhinweis, keine bestätigte Diagnose"
+    );
+  });
+
+  it("keeps critical contradiction clarification ahead of onboarding within the exact budget", () => {
+    const p = plan({
+      ...recruiting,
+      recruitingPeriod: "12-months",
+      onboardingOwner: "unklar",
+      strategicHours: 0.1,
+      developmentTime: "unklar",
+      applications: 2,
+      referralApplications: 3,
+    });
+    expect(p.bottleneck.id).toBe("clarification");
+    expect(p.weeks[0].action).toContain("die eine entscheidende offene Angabe");
+    expect(p.weeks[0].action).toContain("ein 6-Minuten-Block");
+    expect(p.weeks[0].action).toContain("keine Freigabe oder Veröffentlichung");
+    expect(p.weeks[0].action).not.toContain(
+      "Lege zuerst eine verantwortliche Person"
+    );
+  });
+});
+
+describe("qualitative six-month target goal", () => {
+  const currentQuiz: Partial<GrowthAnswers> = {
+    recruitingPeriod: "12-months",
+    financialPeriod: "3-month-average",
+    strategicHours: 2.5,
+    developmentTime: "unklar",
+    offers: ["Selbstzahlerleistungen vor Ort"],
+    targetTreatmentHours: null,
+    targetExtraProfit: null,
+    targetNewFte: null,
+    targetPeriod: "6 Monate",
+  };
+
+  it("references the concrete current wish without treating it as an achievable promise", () => {
+    const targetGoal =
+      "Freitags patientenfrei sein und die Abrechnung mit klarer Vertretung organisieren";
+    const a = freeze(answers({ ...currentQuiz, targetGoal }));
+    const before = JSON.stringify(a);
+    const p = buildGrowthPlan(a, null);
+    expect(p.goal).toContain(
+      `Dein gewünschtes Ziel in 6 Monaten: „${targetGoal}“`
+    );
+    expect(p.goal).toContain("dein Wunsch, keine Prognose oder Garantie");
+    expect(p.goal).toContain(
+      "Erreichbarkeit, Kapazität und passende Messgrößen müssen erst geprüft werden"
+    );
+    expect(p.goal).toContain("Starttest, nicht einer Ergebnisfrist");
+    expect(p.goal).not.toContain("Zielzeitraum noch offen");
+    expect(p.bottleneck.id).toBe("baseline");
+    expect(JSON.stringify(a)).toBe(before);
+  });
+
+  it("does not extract numeric targets or sales quotas from a free-text wish", () => {
+    const p = plan({
+      ...economics,
+      ...currentQuiz,
+      targetGoal:
+        "3.000 € mehr Gewinn, 2 neue FTE und nur 10 Behandlungsstunden",
+    });
+    expect(p.goal).toContain(
+      "„3.000 € mehr Gewinn, 2 neue FTE und nur 10 Behandlungsstunden“"
+    );
+    expect(p.goal).toContain("keine numerischen Zielwerte abgeleitet");
+    expect(p.goal).toContain("Noch ohne Zielzahl");
+    expect(p.goal).not.toMatch(
+      /eigene Behandlung auf|neue Therapeuten-FTE als gewünschter Zielwert/
+    );
+    expect(p.economics.contributionPerSale).toBe(100);
+    expect(p.economics.requiredSales).toBeNull();
+    expect(p.economics.text).toContain("keine Ziel-Verkaufszahl");
+    expect(p.economics.text).not.toContain("3.000 €");
+  });
+
+  it("keeps missing numeric inputs unknown rather than filling them from the wish", () => {
+    const p = plan({
+      ...currentQuiz,
+      targetGoal: "Mehr freie Zeit und verlässlicher Gewinn",
+    });
+    expect(p.economics.contributionPerSale).toBeNull();
+    expect(p.economics.requiredSales).toBeNull();
+    expect(p.goal).toContain("unbekannt eigene Behandlungsstunden");
+    expect(p.goal).toContain("unbekannt offene FTE");
+    expect(p.goal).not.toMatch(
+      /0 eigene Behandlungsstunden|0 offene FTE|„“|undefined|null/
+    );
+  });
+
+  it.each([undefined, "", " \n\t "])(
+    "retains historical numeric targets and period with missing/blank targetGoal: %s",
+    targetGoal => {
+      const a = answers({
+        ...economics,
+        targetTreatmentHours: 20,
+        targetNewFte: 1,
+        targetPeriod: "12 Monate",
+      });
+      if (targetGoal === undefined)
+        delete (a as Partial<GrowthAnswers>).targetGoal;
+      else a.targetGoal = targetGoal;
+      const p = buildGrowthPlan(freeze(a), null);
+      expect(p.goal).toContain("1.001 € zusätzlicher monatlicher Gewinn");
+      expect(p.goal).toContain("eigene Behandlung auf 20 Stunden pro Woche");
+      expect(p.goal).toContain("1 neue Therapeuten-FTE");
+      expect(p.goal).toContain("Dein gewünschter Zeitraum: „12 Monate“");
+      expect(p.goal).not.toMatch(
+        /Dein gewünschtes Ziel in 6 Monaten|„“|undefined|null/
+      );
+      expect(p.economics.requiredSales).toBe(11);
+    }
+  );
+
+  it.each([
+    { ...recruiting, rooms: "nein" as const },
+    { ...recruiting, strategicHours: 0 },
+    { ...recruiting, applications: 1, interviews: 2 },
+  ])(
+    "does not change priority gates, metrics or economics for wish %j",
+    patch => {
+      const withoutWish = plan({ ...currentQuiz, ...patch });
+      const withWish = plan({
+        ...currentQuiz,
+        ...patch,
+        targetGoal:
+          "Garantiert sofort 2 Therapeuten einstellen und 100.000 € Gewinn erzielen",
+      });
+      const { goal: withoutGoal, ...withoutRest } = withoutWish;
+      const { goal: withGoal, ...withRest } = withWish;
+      expect(withGoal).not.toBe(withoutGoal);
+      expect(withGoal).toContain("dein Wunsch, keine Prognose oder Garantie");
+      expect(withRest).toEqual(withoutRest);
+      expect(JSON.stringify(withRest)).not.toMatch(
+        /Garantiert sofort|100\.000 €/
+      );
+    }
+  );
+
+  it("preserves a full 1600-character wish while normalizing control characters", () => {
+    const targetGoal = "Ein konkretes Ziel: ".padEnd(1600, "a");
+    const p = plan({ ...currentQuiz, targetGoal });
+    expect(p.goal).toContain(`„${targetGoal}“`);
+    const normalized = plan({
+      ...currentQuiz,
+      targetGoal: "  Freitag\n\tpatientenfrei\u0000  ",
+    });
+    expect(normalized.goal).toContain("„Freitag patientenfrei“");
+    expect(normalized.goal).not.toMatch(/[\n\t\u0000]/);
   });
 });

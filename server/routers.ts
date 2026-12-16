@@ -48,6 +48,72 @@ import { notifyOwner } from "./_core/notification";
 import { testoptimiererRouter } from "./testoptimierer/router";
 import { processLeadAutomation, type FunnelType } from "./leads/automation";
 import { growthAdminSummary } from "./wachstumsplan/store";
+import { and, eq, gte, lt, inArray, sql } from "drizzle-orm";
+import { getDb } from "./db";
+import { pageViews } from "../drizzle/schema";
+import {
+  GROWTH_QUIZ_PAGES, GROWTH_QUIZ_PAGE_PREFIX, GROWTH_QUIZ_QUESTION_IDS,
+  GROWTH_QUIZ_VISITOR_PATTERN, growthQuizPage, growthQuizStoragePage,
+  isGrowthQuizPage, isGrowthQuizTrackingHost, type GrowthQuizQuestionId,
+} from "@shared/growthQuizTracking";
+
+const legacyTrackingPageSchema = z.enum([
+  "home", "vsl", "termin", "webseite-termin", "ki-report-termin", "exit-plan-termin",
+  "exit-plan", "ki-report", "traumwebseite", "danke-ki-report", "danke-exit-plan",
+  "selbstzahler", "danke-selbstzahler", "praxis-wachstumsplan",
+  "praxis-wachstumsplan-start", "danke-praxis-wachstumsplan",
+]);
+const growthQuizTrackingInput = z.object({
+  page: z.enum(GROWTH_QUIZ_PAGES as [typeof GROWTH_QUIZ_PAGES[number], ...typeof GROWTH_QUIZ_PAGES[number][]]),
+  visitorId: z.string().regex(GROWTH_QUIZ_VISITOR_PATTERN),
+}).strict();
+const legacyTrackingInput = z.object({
+  page: legacyTrackingPageSchema,
+  visitorId: z.string().max(64).optional(),
+  utmSource: z.string().max(255).optional(), utmMedium: z.string().max(255).optional(),
+  utmCampaign: z.string().max(255).optional(), utmTerm: z.string().max(255).optional(),
+  utmContent: z.string().max(255).optional(), referrer: z.string().max(2048).optional(),
+});
+
+const growthQuizDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}, "Ungültiges Datum.");
+const growthQuizRangeSchema = z.object({ startDate: growthQuizDateSchema, endDate: growthQuizDateSchema })
+  .strict().refine(({ startDate, endDate }) => {
+    const span = Date.parse(endDate) - Date.parse(startDate);
+    return span >= 0 && span < 90 * 24 * 60 * 60 * 1000;
+  }, "Bitte einen Zeitraum von höchstens 90 Tagen wählen.");
+
+/** Read-only aggregates; no answers, lead joins, visitor identifiers or contact data are returned. */
+async function getGrowthQuizCounts(input: z.infer<typeof growthQuizRangeSchema>) {
+  const db = await getDb();
+  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Statistik gerade nicht verfügbar." });
+  const start = new Date(`${input.startDate}T00:00:00Z`);
+  const endExclusive = new Date(Date.parse(`${input.endDate}T00:00:00Z`) + 24 * 60 * 60 * 1000);
+  const storagePages = GROWTH_QUIZ_QUESTION_IDS.map(growthQuizStoragePage);
+  const conditions = and(gte(pageViews.createdAt, start), lt(pageViews.createdAt, endExclusive), inArray(pageViews.page, storagePages));
+  const rows = await db.select({
+    page: pageViews.page, views: sql<number>`count(*)`,
+    visitors: sql<number>`count(distinct ${pageViews.visitorId})`,
+  }).from(pageViews).where(conditions).groupBy(pageViews.page);
+  const lastViews = db.select({ id: sql<number>`max(${pageViews.id})`.as("last_id") })
+    .from(pageViews).where(and(conditions, sql`${pageViews.visitorId} is not null`))
+    .groupBy(pageViews.visitorId).as("last_quiz_views");
+  const lastRows = await db.select({ page: pageViews.page, visitors: sql<number>`count(*)` })
+    .from(pageViews).innerJoin(lastViews, eq(pageViews.id, lastViews.id)).groupBy(pageViews.page);
+  return {
+    ...input, timeZone: "UTC" as const,
+    // Last observed question is a drop-off signal, not proof of abandonment or completion.
+    questions: GROWTH_QUIZ_QUESTION_IDS.map(questionId => {
+      const stored = growthQuizStoragePage(questionId);
+      const row = rows.find(row => row.page === stored);
+      const last = lastRows.find(row => row.page === stored);
+      return { questionId, page: growthQuizPage(questionId)!, views: Number(row?.views ?? 0),
+        visitors: Number(row?.visitors ?? 0), lastQuestionVisitors: Number(last?.visitors ?? 0) };
+    }),
+  };
+}
 
 const periodSchema = z.enum(["day", "week", "month"]);
 const dateRangeSchema = z.object({ startDate: z.string(), endDate: z.string() });
@@ -228,38 +294,31 @@ export const appRouter = router({
   /** Öffentliches Besucher-Tracking. */
   tracking: router({
     pageView: publicProcedure
-      .input(
-        z.object({
-          page: z.enum([
-            "home", "vsl", "termin", "webseite-termin",
-            "ki-report-termin", "exit-plan-termin",
-            "exit-plan", "ki-report", "traumwebseite",
-            "danke-ki-report", "danke-exit-plan",
-            "selbstzahler", "danke-selbstzahler",
-            "praxis-wachstumsplan", "praxis-wachstumsplan-start", "danke-praxis-wachstumsplan",
-          ]),
-          visitorId: z.string().max(64).optional(),
-          utmSource: z.string().max(255).optional(),
-          utmMedium: z.string().max(255).optional(),
-          utmCampaign: z.string().max(255).optional(),
-          utmTerm: z.string().max(255).optional(),
-          utmContent: z.string().max(255).optional(),
-          referrer: z.string().max(2048).optional(),
-        }),
-      )
+      .input(z.union([growthQuizTrackingInput, legacyTrackingInput]))
       .mutation(async ({ input, ctx }) => {
+        if (isGrowthQuizPage(input.page)) {
+          const hostname = ctx.req.hostname ?? ctx.req.headers?.host?.split(":")[0];
+          if (!isGrowthQuizTrackingHost(hostname)) return { success: true } as const;
+          // All metadata columns remain null. Never read/store IP, user agent, referrer or UTM here.
+          const questionId = input.page.slice(GROWTH_QUIZ_PAGE_PREFIX.length) as GrowthQuizQuestionId;
+          await insertPageView({ page: growthQuizStoragePage(questionId), visitorId: input.visitorId,
+            utmSource: null, utmMedium: null, utmCampaign: null, utmTerm: null,
+            utmContent: null, referrer: null, ipAddress: null, userAgent: null });
+          return { success: true } as const;
+        }
+        const legacy = input as z.infer<typeof legacyTrackingInput>;
         const ipAddress = getClientIp(ctx.req);
         const userAgent = ctx.req.headers?.["user-agent"] ?? null;
 
         await insertPageView({
-          page: input.page,
-          visitorId: input.visitorId ?? null,
-          utmSource: input.utmSource ?? null,
-          utmMedium: input.utmMedium ?? null,
-          utmCampaign: input.utmCampaign ?? null,
-          utmTerm: input.utmTerm ?? null,
-          utmContent: input.utmContent ?? null,
-          referrer: input.referrer ?? null,
+          page: legacy.page,
+          visitorId: legacy.visitorId ?? null,
+          utmSource: legacy.utmSource ?? null,
+          utmMedium: legacy.utmMedium ?? null,
+          utmCampaign: legacy.utmCampaign ?? null,
+          utmTerm: legacy.utmTerm ?? null,
+          utmContent: legacy.utmContent ?? null,
+          referrer: legacy.referrer ?? null,
           ipAddress,
           userAgent,
         });
@@ -333,6 +392,13 @@ export const appRouter = router({
       .query(async ({ input, ctx }) => {
         await assertAdmin(ctx.req);
         return getDailySeries(input.days);
+      }),
+
+    getGrowthQuizFunnelCounts: publicProcedure
+      .input(growthQuizRangeSchema)
+      .query(async ({ input, ctx }) => {
+        await assertAdmin(ctx.req);
+        return getGrowthQuizCounts(input);
       }),
 
     // ─── Leads (legacy simple list) ─────────────────────────────────────

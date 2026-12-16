@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Check, Globe2, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { SEO } from "@/components/SEO";
+import { useGrowthQuizPageView } from "@/hooks/useGrowthQuizPageView";
 import { SEO_CONFIG } from "@/lib/seo-config";
 import {
   EMPTY_GROWTH_ANSWERS,
@@ -25,7 +26,6 @@ import {
   saveGrowthDraft,
   saveGrowthSession,
   startGrowthSession,
-  useGrowthStatus,
   usePrivateGrowthMeta,
   validateGrowthAnswers,
   validateGrowthContact,
@@ -40,7 +40,7 @@ import {
   WachstumsplanQuizShell,
   QuizSocialProof,
   QuizFields,
-  QuizDetails,
+  SimpleSelectionCards,
 } from "@/components/WachstumsplanQuizShell";
 import {
   getQuizViews,
@@ -50,11 +50,12 @@ import {
   quizViewForField,
   validateQuizView,
   prepareQuizAnswers,
+  isQuizSingleSelectionView,
 } from "@/lib/wachstumsplanQuiz";
 
 // Quiz-only field dimensions; shared landing/result styles stay untouched.
 const growthInput =
-  "mt-1 block min-h-12 w-full rounded-lg border border-white/20 bg-navy-deep px-3 py-2 text-base text-foreground placeholder:text-muted-foreground/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20";
+  "block min-h-12 w-full rounded-lg border border-white/20 bg-navy-deep px-3 py-2 text-base text-foreground placeholder:text-muted-foreground/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20";
 const VIEW_KEY = "physiofreiheit:growth:quiz-view:v1";
 function readViewId(): string | undefined {
   try {
@@ -66,6 +67,8 @@ function readViewId(): string | undefined {
 
 import {
   createQuizNavigationGate,
+  advanceQuizSelection,
+  updateQuizMultipleSelection,
   QUIZ_NAVIGATION_COOLDOWN_MS,
 } from "@/lib/wachstumsplanQuizNavigation";
 
@@ -76,23 +79,47 @@ const YES_NO: Option[] = [
   ["nein", "Nein"],
   ["unklar", "Weiß ich nicht"],
 ];
-const ACTIVITIES = [
-  "Neue Mitarbeiter / Recruiting",
-  "Selbstzahler- oder Onlineangebote",
-  "Website / Sichtbarkeit",
-  "Prozesse / Delegation",
-  "Mehr eigene Arbeit",
-  "Sonstiges",
-  "Bisher keine konkrete Maßnahme",
+const ACTIVITIES: Option[] = [
+  [
+    "Eine Stellenanzeige mit konkretem Wechselgrund veröffentlicht",
+    "Stellenanzeige mit Wechselgrund",
+  ],
+  [
+    "Bewerbungen mit Quelle und Ergebnis dokumentiert",
+    "Bewerbungen mit Quelle erfasst",
+  ],
+  [
+    "Ein Selbstzahler- oder Onlineangebot tatsächlich verkauft",
+    "Selbstzahler-/Onlineangebot verkauft",
+  ],
+  [
+    "Einen festen Empfehlungsablauf im Team eingeführt",
+    "Empfehlungsablauf im Team",
+  ],
+  [
+    "Website-Anfragen und ihre Herkunft gemessen",
+    "Website-Anfragen mit Quelle gemessen",
+  ],
+  [
+    "Eine wiederkehrende Inhaberaufgabe mit klarer Verantwortung abgegeben",
+    "Inhaberaufgabe klar abgegeben",
+  ],
+  ["Keine dieser Maßnahmen", "Keine dieser Maßnahmen"],
 ];
-const CONSTRAINTS = [
-  "Keine zusätzliche Abend-/Wochenendarbeit",
-  "Keine weiteren eigenen Behandlungsstunden",
-  "Keine dauerhafte Agenturabhängigkeit",
-  "Keine aggressiven Verkaufsgespräche",
-  "Begrenztes Budget",
-  "Sonstiges",
-  "Keine besondere Grenze",
+const AGENCY_OPTIONS: Option[] = [
+  ["SEO", "SEO"],
+  ["GEO", "GEO (Sichtbarkeit in KI-Suchen)"],
+  ["Website-Erstellung", "Website-Erstellung"],
+  ["Website-Wartung", "Website-Wartung"],
+  ["Social Media", "Social Media"],
+  ["Suchmaschinenwerbung", "Suchmaschinenwerbung"],
+  ["Werbeanzeigen", "Werbeanzeigen"],
+  [
+    "Mitarbeiter- und Therapeutengewinnung",
+    "Mitarbeiter- und Therapeutengewinnung",
+  ],
+  ["Sonstige", "Sonstige Dienstleistungen"],
+  ["Keine", "Keine"],
 ];
 const initialContact = {
   name: "",
@@ -119,9 +146,10 @@ export default function PraxisWachstumsplanStart() {
   const [answers, setAnswers] = useState<Partial<GrowthAnswers>>(
     () => saved?.answers || initialAnswers()
   );
-  const [contact, setContact] = useState(
-    () => saved?.contact || initialContact
-  );
+  const [contact, setContact] = useState(() => ({
+    ...(saved?.contact || initialContact),
+    followupConsent: false,
+  }));
   const [viewId, setViewId] = useState(
     () =>
       restoreQuizView(
@@ -132,7 +160,9 @@ export default function PraxisWachstumsplanStart() {
   );
   const visibleViews = getQuizViews(answers);
   const currentView = restoreQuizView(visibleViews, 0, viewId);
+  useGrowthQuizPageView(currentView.id);
   const step = currentView.group;
+  const singleSelection = isQuizSingleSelectionView(currentView);
   const lastView = isLastQuizView(visibleViews, currentView);
   function showView(id: string) {
     setViewId(id);
@@ -155,10 +185,11 @@ export default function PraxisWachstumsplanStart() {
   const heading = useRef<HTMLHeadingElement>(null);
   const currentSession = useRef(session);
   currentSession.current = session;
+  const currentAnswers = useRef(answers);
+  currentAnswers.current = answers;
   const currentWebsite = useRef(answers.website);
   currentWebsite.current = answers.website;
   const [tracking] = useState(captureGrowthTracking);
-  const { status, error: statusError, refresh } = useGrowthStatus(session);
   usePrivateGrowthMeta();
 
   useEffect(() => {
@@ -185,7 +216,9 @@ export default function PraxisWachstumsplanStart() {
   );
 
   function update<K extends Key>(key: K, value: GrowthAnswers[K] | undefined) {
-    setAnswers(previous => ({ ...previous, [key]: value }));
+    const nextAnswers = { ...currentAnswers.current, [key]: value };
+    currentAnswers.current = nextAnswers;
+    setAnswers(nextAnswers);
     setErrors(previous => ({ ...previous, [key]: "" }));
     setApiError("");
     if (key === "website") {
@@ -206,22 +239,24 @@ export default function PraxisWachstumsplanStart() {
     setContact(previous => ({ ...previous, [key]: value }));
     setErrors(previous => ({ ...previous, [key]: "" }));
   }
-  function field(label: string, key: Key, children: ReactNode, hint?: string) {
+  function field(label: string, key: Key, children: ReactNode) {
     if (!currentView.keys.includes(key)) return null;
     return (
-      <div className="space-y-1" key={key}>
+      <div className="min-w-0" key={key}>
         <label
-          className="block text-sm font-semibold"
+          className={
+            currentView.keys.length === 1
+              ? "sr-only"
+              : "block text-sm font-semibold"
+          }
           htmlFor={`growth-${key}`}
         >
-          {label}
+          {currentView.keys.length === 1 && key !== "strategicHours"
+            ? currentView.title
+            : label}
         </label>
         {children}
-        {hint && (
-          <QuizDetails title="Mehr zur Angabe">
-            <p id={`growth-${key}-hint`}>{hint}</p>
-          </QuizDetails>
-        )}
+
         {errors[key] && (
           <p
             id={`growth-${key}-error`}
@@ -250,34 +285,18 @@ export default function PraxisWachstumsplanStart() {
         value={String(answers[key] ?? "")}
         onChange={event => update(key, event.target.value as never)}
         maxLength={
-          key === "website"
-            ? 1000
-            : ["practiceName", "location"].includes(key)
-              ? 200
-              : 600
+          key === "website" ? 1000 : key === "practiceName" ? 200 : 600
         }
         required={required}
         placeholder={placeholder}
         className={growthInput}
         aria-invalid={Boolean(errors[key])}
-        aria-describedby={[
-          hint && `growth-${key}-hint`,
-          errors[key] && `growth-${key}-error`,
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        autoComplete={
-          key === "practiceName"
-            ? "organization"
-            : key === "location"
-              ? "address-level2"
-              : "off"
-        }
-      />,
-      hint
+        aria-describedby={errors[key] ? `growth-${key}-error` : undefined}
+        autoComplete={key === "practiceName" ? "organization" : "off"}
+      />
     );
   }
-  function text(key: Key, label: string, hint?: string, max = 1600) {
+  function text(key: Key, label: string, _hint?: string, max = 1600) {
     return field(
       label,
       key,
@@ -285,13 +304,24 @@ export default function PraxisWachstumsplanStart() {
         id={`growth-${key}`}
         value={String(answers[key] ?? "")}
         onChange={event => update(key, event.target.value as never)}
-        rows={3}
+        rows={key === "recurringTask" || key === "targetGoal" ? 4 : 3}
+        required={["recurringTask", "failedAttempts", "targetGoal"].includes(
+          key
+        )}
         maxLength={max}
-        className={`${growthInput} resize-y`}
+        className={`${growthInput} resize-y ${key === "recurringTask" || key === "targetGoal" ? "min-h-28 sm:min-h-36" : ""}`}
         aria-invalid={Boolean(errors[key])}
-        placeholder="Optional"
-      />,
-      hint
+        aria-describedby={errors[key] ? `growth-${key}-error` : undefined}
+        placeholder={
+          key === "failedAttempts"
+            ? "Beschreibe kurz deine bisherigen Versuche oder schreibe, dass du noch nichts versucht hast."
+            : key === "recurringTask"
+              ? "Nenne 1 bis 3 Aufgaben aus deinem Praxisalltag."
+              : key === "targetGoal"
+                ? "Beschreibe dein wichtigstes konkretes Ziel für die nächsten 6 Monate."
+                : "Optional"
+        }
+      />
     );
   }
   function number(
@@ -329,87 +359,105 @@ export default function PraxisWachstumsplanStart() {
           )
         }
         required={required}
-        placeholder={required ? "Bitte eingeben" : "Unbekannt – leer lassen"}
+        placeholder={
+          key === "strategicHours"
+            ? "In Stunden, z. B. 2,5"
+            : ["revenue", "profit"].includes(key)
+              ? "Ungefähr in € – unbekannt: leer lassen"
+              : required
+                ? "Bitte eingeben"
+                : "Unbekannt – leer lassen"
+        }
         className={growthInput}
         aria-invalid={Boolean(errors[key])}
         aria-describedby={errors[key] ? `growth-${key}-error` : undefined}
       />
     );
   }
-  function select(
-    key: Key,
-    label: string,
-    options: readonly Option[],
-    required = false
-  ) {
-    return field(
-      label,
+  function choose<K extends Key>(key: K, value: GrowthAnswers[K]) {
+    advanceQuizSelection({
+      gate: navigationGate.current,
+      answers: currentAnswers.current,
+      contact,
+      current: currentView,
       key,
-      <select
-        id={`growth-${key}`}
-        value={String(answers[key] ?? "")}
-        onChange={event =>
-          update(
-            key,
-            (event.target.value || (required ? undefined : "")) as never
-          )
+      value,
+      busy: startLock.current || starting || submitting || uncertain,
+      onAnswers: nextAnswers => {
+        currentAnswers.current = nextAnswers;
+        setAnswers(nextAnswers);
+        setApiError("");
+      },
+      onErrors: setErrors,
+      onView: showView,
+    });
+  }
+  function selection(
+    key: Key,
+    _label: string,
+    options: readonly Option[],
+    _required = false
+  ) {
+    if (!currentView.keys.includes(key)) return null;
+    return (
+      <SimpleSelectionCards
+        key={currentView.id}
+        name={key}
+        label={currentView.title}
+        options={options}
+        value={
+          answers[key] === undefined ? undefined : String(answers[key] ?? "")
         }
-        required={required}
-        className={growthInput}
-        aria-invalid={Boolean(errors[key])}
-      >
-        {required && <option value="">Bitte auswählen</option>}
-        {options.map(([value, name]) => (
-          <option key={value} value={value}>
-            {name}
-          </option>
-        ))}
-      </select>
+        onSelect={value => choose(key, value as never)}
+        error={errors[key]}
+      />
     );
   }
   function multiple(
     key: "offers" | "agencyTypes" | "activities" | "constraints",
     label: string,
-    options: readonly string[],
+    options: readonly (string | Option)[],
     exclusive?: string
   ) {
     if (!currentView.keys.includes(key)) return null;
     const selected = answers[key] || [];
-    const displayed =
-      currentView.optionOffset === undefined
-        ? options
-        : options.slice(
-            currentView.optionOffset,
-            currentView.optionOffset + (currentView.optionLimit || 3)
-          );
     return (
-      <fieldset id={`growth-${key}`} className="space-y-2">
-        <legend className="sr-only">{label}</legend>
-        {displayed.map(value => (
-          <label
-            key={value}
-            className={`flex cursor-pointer min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm leading-snug ${selected.includes(value as never) ? "border-gold/60 bg-gold/10" : "border-white/15 bg-navy-deep/40"}`}
-          >
-            <input
-              type="checkbox"
-              name={key}
-              value={value}
-              checked={selected.includes(value as never)}
-              onChange={event => {
-                const next = event.target.checked
-                  ? value === exclusive
-                    ? [value]
-                    : [...selected.filter(item => item !== exclusive), value]
-                  : selected.filter(item => item !== value);
-                update(key, next as never);
-              }}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-gold"
-            />
-            <span>{value}</span>
-          </label>
-        ))}
+      <fieldset
+        id={`growth-${key}`}
+        data-growth-quiz-multiple={key}
+        className="grid grid-cols-2 gap-1.5"
+      >
+        <legend className="sr-only">{currentView.title}</legend>
+        {options.map(option => {
+          const [value, optionLabel] =
+            typeof option === "string" ? [option, option] : option;
+          return (
+            <label
+              key={value}
+              className={`flex cursor-pointer min-h-11 min-w-0 items-center gap-2 rounded-lg border px-2 py-1 text-sm leading-4 sm:py-2 sm:leading-snug ${selected.includes(value as never) ? "border-gold/60 bg-gold/10" : "border-white/15 bg-navy-deep/40"}`}
+            >
+              <input
+                type="checkbox"
+                name={key}
+                value={value}
+                checked={selected.includes(value as never)}
+                onChange={event => {
+                  const next = updateQuizMultipleSelection(
+                    currentAnswers.current[key] || [],
+                    value,
+                    event.target.checked,
+                    exclusive
+                  );
+                  update(key, next as never);
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-gold"
+              />
+              <span className="min-w-0 break-words">{optionLabel}</span>
+            </label>
+          );
+        })}
         {errors[key] && (
-          <p role="alert" className="text-xs text-amber-200">
+          <p role="alert" className="col-span-2 text-xs text-amber-200">
             {errors[key]}
           </p>
         )}
@@ -593,67 +641,37 @@ export default function PraxisWachstumsplanStart() {
       setSubmitting(false);
     }
   }
-  const decisionInvite =
-    answers.coDecisionMakers?.trim() ||
-    (answers.role && !["inhaber", "geschaeftsfuehrung"].includes(answers.role)
-      ? "die Praxisinhaber oder Geschäftsführung"
-      : "");
+  const inlineHint: Record<string, string> = {
+    role: "Deine Praxisbasis steht. Jetzt geht es um dein wichtigstes Ziel.",
+    activities: "Jetzt wird sichtbar, wo es im Alltag wirklich hakt.",
+    revenue: "Mit diesen Zahlen können wir deine Hebel genauer einordnen.",
+    agencySpend:
+      "Zähle die monatlichen Honorare für Marketing, Mitarbeiter- und Therapeutengewinnung, Website, SEO, GEO, Social Media und sonstige Agenturleistungen zusammen. Reines Werbebudget bitte nicht dazurechnen.",
+  };
 
   let screen: ReactNode;
   switch (step) {
     case 0:
       screen = (
         <>
-          <fieldset id="growth-teamSize" className="space-y-1">
-            <legend className="sr-only">{currentView.title}</legend>
-            {TEAM_SIZE_OPTIONS.map((option, index) => (
-              <label
-                key={option}
-                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm font-medium transition sm:text-base ${answers.teamSize === option ? "border-gold bg-gold/10" : "border-white/15 bg-navy-deep/40 hover:border-gold/40"}`}
-              >
-                <input
-                  type="radio"
-                  name="teamSize"
-                  value={option}
-                  checked={answers.teamSize === option}
-                  onChange={() => update("teamSize", option)}
-                  className="h-4 w-4 shrink-0 accent-gold"
-                />
-                <span className="flex-1">
-                  {
-                    [
-                      "Alleine · One-Man-Show",
-                      "1–4 · Kleine Praxis",
-                      "5–8 · Mittelgroße Praxis",
-                      "9–20 · Große Praxis",
-                      "Über 20 · Sehr große Praxis / MVZ",
-                    ][index]
-                  }
-                </span>
-                {answers.teamSize === option && (
-                  <Check
-                    className="h-5 w-5 shrink-0 text-gold"
-                    aria-hidden="true"
-                  />
-                )}
-              </label>
-            ))}
-          </fieldset>
-          {errors.teamSize && (
-            <p role="alert" className="text-sm text-amber-200">
-              Bitte wähle ausdrücklich eine Teamgröße.
-            </p>
+          {selection(
+            "teamSize",
+            currentView.title,
+            TEAM_SIZE_OPTIONS.map(
+              (option, index) =>
+                [
+                  option,
+                  [
+                    "Alleine · One-Man-Show",
+                    "1–4 · Kleine Praxis",
+                    "5–8 · Mittelgroße Praxis",
+                    "9–20 · Große Praxis",
+                    "Über 20 · Sehr große Praxis / MVZ",
+                  ][index],
+                ] as const
+            ),
+            true
           )}
-          <QuizDetails title="Hinweise zu deinen Angaben">
-            <p>
-              Dein Plan beginnt mit deiner echten Ausgangslage. Wähle, was heute
-              auf deine Praxis zutrifft. Du buchst damit keinen Termin.
-            </p>
-            <p>
-              Zahlen dürfen unbekannt sein. Bitte keine Patientennamen oder
-              Gesundheitsdaten eingeben.
-            </p>
-          </QuizDetails>
         </>
       );
       break;
@@ -667,13 +685,7 @@ export default function PraxisWachstumsplanStart() {
             "Zum Beispiel Physiotherapie am Park",
             true
           )}
-          {input(
-            "location",
-            "Ort / Praxisregion *",
-            undefined,
-            "Zum Beispiel Nürnberg und Umgebung",
-            true
-          )}
+
           {input(
             "website",
             "Öffentliche Praxis-Website *",
@@ -681,26 +693,13 @@ export default function PraxisWachstumsplanStart() {
             "https://deine-praxis.de",
             true
           )}
-          {currentView.keys.includes("website") && (
-            <QuizDetails>
-              <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-                <Globe2
-                  className="h-4 w-4 shrink-0 text-gold"
-                  aria-hidden="true"
-                />
-                Die Website ergänzt deine Antworten. Rankings, KI-Sichtbarkeit
-                und aktuelle Vollzeitäquivalente werden daraus nicht als
-                gemessen behauptet.
-              </p>
-            </QuizDetails>
-          )}
         </>
       );
       break;
     case 2:
       screen = (
         <>
-          {select(
+          {selection(
             "role",
             "Welche Rolle hast du in der Praxis? *",
             [
@@ -712,13 +711,8 @@ export default function PraxisWachstumsplanStart() {
             ],
             true
           )}
-          {input(
-            "coDecisionMakers",
-            "Wer muss wichtige Entscheidungen mittragen?",
-            "Rollen reichen, zum Beispiel Mitinhaberin oder Geschäftsführung. Optional.",
-            "Mitinhaber / Praxisleitung …"
-          )}
-          {select(
+
+          {selection(
             "goal",
             "Was ist dein wichtigstes Ziel? *",
             GOAL_OPTIONS.map(value => [value, value] as const),
@@ -730,24 +724,6 @@ export default function PraxisWachstumsplanStart() {
     case 3:
       screen = (
         <>
-          {(currentView.keys.includes("therapistFte") ||
-            currentView.keys.includes("openFte")) && (
-            <QuizDetails>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Kopfzahl ist nicht Vollzeit. Zwei angestellte Therapeuten mit je
-                20 Stunden entsprechen bei 40 Stunden Vollzeit einem FTE. Dich
-                als Inhaber hier nicht mitzählen.
-              </p>
-            </QuizDetails>
-          )}
-          {number(
-            "sites",
-            "Wie viele Standorte hat deine Praxis? *",
-            100,
-            1,
-            true,
-            true
-          )}
           {number(
             "therapistFte",
             "Angestellte Therapeuten in Vollzeitäquivalenten (FTE)",
@@ -758,7 +734,7 @@ export default function PraxisWachstumsplanStart() {
             "Offene / absehbar frei werdende Stellen in FTE",
             500
           )}
-          {select("demand", "Wie ist die aktuelle Patientennachfrage?", [
+          {selection("demand", "Wie ist die aktuelle Patientennachfrage?", [
             ["niedrig", "Niedriger als unsere Kapazität"],
             ["passend", "Passend zu unserer Kapazität"],
             ["ueber-kapazitaet", "Über unserer Kapazität / Warteliste"],
@@ -770,50 +746,47 @@ export default function PraxisWachstumsplanStart() {
     case 4:
       screen = (
         <>
-          {currentView.keys.includes("rooms") && (
-            <QuizDetails>
-              <p className="text-sm text-muted-foreground">
-                Eine offene Stelle allein beweist kein Recruitingproblem. Prüfen
-                wir zuerst die Voraussetzungen.
-              </p>
-            </QuizDetails>
+          {selection(
+            "rooms",
+            "Hast du genügend Behandlungsräume, um zusätzliche Therapeuten beschäftigen zu können?",
+            YES_NO
           )}
-          {select("rooms", "Sind passende Räume vorhanden?", YES_NO)}
-          {select(
+          {selection(
             "viableWorkplace",
             "Ist der Arbeitsplatz wirtschaftlich tragfähig kalkuliert?",
             YES_NO
           )}
-          {select(
-            "onboardingOwner",
-            "Gibt es eine verantwortliche Person für die Einarbeitung?",
-            YES_NO
-          )}
+
           <QuizFields>
-            {number("applications", "Passende Bewerbungen", 500, 0, true)}
-            {number("interviews", "Gespräche", 500, 0, true)}
-            {number("hires", "Zusagen / Einstellungen", 500, 0, true)}
+            {number(
+              "applications",
+              "Bewerbungen in den letzten 12 Monaten",
+              500,
+              0,
+              true
+            )}
+            {number(
+              "referralApplications",
+              "Davon über Empfehlungen",
+              500,
+              0,
+              true
+            )}
+            {number(
+              "interviews",
+              "Bewerbungsgespräche in den letzten 12 Monaten",
+              500,
+              0,
+              true
+            )}
+            {number(
+              "hires",
+              "Zusagen / Einstellungen in den letzten 12 Monaten",
+              500,
+              0,
+              true
+            )}
           </QuizFields>
-          {(currentView.keys.includes("applications") ||
-            currentView.keys.includes("interviews") ||
-            currentView.keys.includes("hires")) && (
-            <QuizDetails>
-              <p className="text-xs text-muted-foreground">
-                Alle drei Zahlen beziehen sich auf den letzten Monat. Leer
-                bedeutet unbekannt, 0 bedeutet tatsächlich keine.
-              </p>
-            </QuizDetails>
-          )}
-          {select(
-            "responseTime",
-            "Wie schnell antwortet ihr gewöhnlich auf Bewerbungen?",
-            [
-              ["unter-24h", "Unter 24 Stunden"],
-              ["1-3-tage", "1–3 Tage"],
-              ["mehr-3-tage", "Mehr als 3 Tage"],
-              ["unklar", "Weiß ich nicht"],
-            ]
-          )}
         </>
       );
       break;
@@ -824,12 +797,13 @@ export default function PraxisWachstumsplanStart() {
             "activities",
             "Aktuelle Maßnahmen *",
             ACTIVITIES,
-            "Bisher keine konkrete Maßnahme"
+            "Keine dieser Maßnahmen"
           )}
           {input(
             "strengths",
-            "Was läuft bereits gut?",
-            "Optional. Zum Beispiel ein stabiles Team oder selbstständige Rezeption."
+            "Welche konkrete Maßnahme hat deiner Praxis zuletzt nachweislich geholfen?",
+            undefined,
+            "Zum Beispiel: neue Therapeuten durch Empfehlungen gewonnen"
           )}
         </>
       );
@@ -845,26 +819,15 @@ export default function PraxisWachstumsplanStart() {
             )}
             {number("ownerWorkHours", "Gesamte Arbeitsstunden / Woche", 168)}
           </QuizFields>
-          {select(
-            "developmentTime",
-            "Realistisch reservierbare Entwicklungszeit / Woche",
-            [
-              ["keine", "Aktuell keine"],
-              ["unter-1", "Unter 1 Stunde"],
-              ["1-2", "1–2 Stunden"],
-              ["3-4", "3–4 Stunden"],
-              ["mehr-4", "Mehr als 4 Stunden"],
-              ["unklar", "Weiß ich noch nicht"],
-            ]
+          {currentView.keys.includes("strategicHours") && (
+            <p className="text-sm text-muted-foreground">
+              Ohne Backoffice, Buchhaltung und Abrechnung.
+            </p>
           )}
-          {currentView.keys.includes("developmentTime") && (
-            <QuizDetails>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Keine freie Zeit ist kein Ausschluss. Dein Plan kann mit einem
-                kleinen geschützten Zeitblock oder einer klaren
-                Delegationsaufgabe beginnen.
-              </p>
-            </QuizDetails>
+          {number(
+            "strategicHours",
+            "Strategische Arbeit pro Woche in Stunden",
+            168
           )}
         </>
       );
@@ -880,17 +843,11 @@ export default function PraxisWachstumsplanStart() {
             10000000,
             -1000000
           )}
-          {currentView.keys.includes("profit") && (
-            <QuizDetails>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Betriebsergebnis vor persönlicher Einkommensteuer, nach
-                betrieblichen Kosten. Eine Privatentnahme ist keine Gewinnzahl.
-              </p>
-            </QuizDetails>
-          )}
-          {select("numbersQuality", "Wie verlässlich sind diese Zahlen?", [
+
+          {selection("numbersQuality", "Wie verlässlich sind diese Zahlen?", [
             ["tatsaechlich", "Tatsächliche Zahlen"],
             ["geschaetzt", "Schätzungen"],
+            ["schwankend", "Schwankend"],
             ["unbekannt", "Zahlen unbekannt"],
           ])}
         </>
@@ -903,16 +860,8 @@ export default function PraxisWachstumsplanStart() {
           {multiple(
             "agencyTypes",
             "Welche Agenturen / Dienstleistungen bezahlst du? *",
-            ["Marketing", "Website", "Recruiting", "SEO", "Sonstige", "Keine"],
+            AGENCY_OPTIONS,
             "Keine"
-          )}
-          {currentView.keys.includes("agencySpend") && (
-            <QuizDetails>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Wenn du nichts bezahlst, trage 0 ein. Leer bedeutet unbekannt.
-                Die Kosten sind kein zugesagtes Einsparpotenzial.
-              </p>
-            </QuizDetails>
           )}
         </>
       );
@@ -932,72 +881,12 @@ export default function PraxisWachstumsplanStart() {
             ],
             "Noch nichts"
           )}
-          {currentView.keys.includes("offers") && (
-            <QuizDetails>
-              <p className="text-xs text-muted-foreground">
-                Gemeint sind vorhandene Angebote, nicht nur Ideen. Noch nichts
-                ist eine völlig passende Antwort.
-              </p>
-            </QuizDetails>
-          )}
-        </>
-      );
-      break;
-    case 10:
-      screen = (
-        <>
-          {input(
-            "offerName",
-            "Welches Angebot betrachten wir konkret?",
-            "Wähle für die Zahlen ein Angebot aus. Optional."
-          )}
-          <QuizFields>
-            {number("price", "Verkaufspreis je Verkauf in €")}
-            {number("additionalCosts", "Zusätzliche Kosten je Verkauf in €")}
-            {number("sales", "Verkäufe im letzten Monat", 500, 0, true)}
-            {number(
-              "capacity",
-              "Realistische Verkäufe / Betreuungskapazität pro Monat",
-              500
-            )}
-          </QuizFields>
-          {select(
-            "valueBasis",
-            "Sind Preis und zusätzliche Kosten netto oder brutto?",
-            [
-              ["netto", "Beide Werte netto"],
-              ["brutto", "Beide Werte brutto"],
-              ["unklar", "Unklar / nicht vergleichbar"],
-            ]
-          )}
-          {(currentView.keys.includes("additionalCosts") ||
-            currentView.keys.includes("valueBasis")) && (
-            <QuizDetails>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Zusätzliche Kosten können Lizenzen, Zahlungsabwicklung,
-                Betreuung, Werbung und Provisionen enthalten. Bitte keine Netto-
-                und Bruttowerte mischen.
-              </p>
-            </QuizDetails>
-          )}
         </>
       );
       break;
     case 11:
       screen = (
         <>
-          {select(
-            "recommendationProcess",
-            "Gibt es einen schriftlichen Ablauf für passende Empfehlungen?",
-            YES_NO
-          )}
-          {number(
-            "recommendations",
-            "Dokumentierte Empfehlungen im letzten Monat",
-            500,
-            0,
-            true
-          )}
           {number(
             "bookings",
             "Daraus entstandene Buchungen im letzten Monat",
@@ -1005,122 +894,65 @@ export default function PraxisWachstumsplanStart() {
             0,
             true
           )}
-          {(currentView.keys.includes("recommendations") ||
-            currentView.keys.includes("bookings") ||
-            currentView.keys.includes("recommendationProcess")) && (
-            <QuizDetails>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Es geht um bedarfsgerechte Empfehlungen, nicht um Verkaufsdruck.
-                Unbekannte Werte bleiben leer.
-              </p>
-            </QuizDetails>
-          )}
         </>
       );
       break;
     case 12:
       screen = (
         <>
-          {select("selfBottleneck", "Deine eigene Einschätzung (optional)", [
-            ["", "Noch unklar"],
-            ["Kaum passende Bewerbungen", "Kaum passende Bewerbungen"],
+          {selection("selfBottleneck", currentView.title, [
             [
-              "Bewerber springen im Prozess ab",
-              "Bewerber springen im Prozess ab",
+              "Zu wenig Patienten (fehlende Nachfrage)",
+              "Zu wenig Patienten (fehlende Nachfrage)",
             ],
             [
-              "Passende Zusatzangebote fehlen",
-              "Passende Zusatzangebote fehlen",
+              "Zu wenig Selbstzahlerumsatz (kassenabhängig)",
+              "Zu wenig Selbstzahlerumsatz (kassenabhängig)",
             ],
             [
-              "Angebote werden zu selten empfohlen oder gebucht",
-              "Angebote werden zu selten empfohlen / gebucht",
+              "Zu wenig passende Mitarbeiter (Fachkräftemangel)",
+              "Zu wenig passende Mitarbeiter (Fachkräftemangel)",
             ],
             [
-              "Die Praxis wartet bei zu vielen Aufgaben auf mich",
-              "Die Praxis wartet bei zu vielen Aufgaben auf mich",
+              "Zu viel eigene Behandlung (Zeit-gegen-Geld-Falle)",
+              "Zu viel eigene Behandlung (Zeit-gegen-Geld-Falle)",
             ],
-            ["Sonstiges", "Sonstiges"],
+            [
+              "Keine Zeit für Praxisentwicklung (Tagesgeschäft)",
+              "Keine Zeit für Praxisentwicklung (Tagesgeschäft)",
+            ],
+            [
+              "Fehlende Abläufe und Zuständigkeiten (Struktur fehlt)",
+              "Fehlende Abläufe und Zuständigkeiten (Struktur fehlt)",
+            ],
+            [
+              "Keine Online-Umsätze (fehlendes Geschäftsmodell)",
+              "Keine Online-Umsätze (fehlendes Geschäftsmodell)",
+            ],
+            [
+              "Engpass noch unklar (ich brauche Orientierung)",
+              "Engpass noch unklar (ich brauche Orientierung)",
+            ],
           ])}
-          {input(
-            "recurringTask",
-            "Welche wiederkehrende Aufgabe bleibt an dir hängen?",
-            "Optional. Zum Beispiel Dienstplanung, Rückfragen oder Angebotsgespräche."
-          )}
-          {input(
-            "delegatedOwner",
-            "Wer ist dafür außer dir verantwortlich?",
-            "Optional. Rolle reicht. Leer bedeutet: keine weitere Person benannt."
-          )}
-          {currentView.keys.includes("selfBottleneck") && (
-            <QuizDetails>
-              <p className="text-xs text-muted-foreground">
-                Deine Einschätzung ist ein Hinweis, nicht automatisch das
-                Ergebnis der Analyse.
-              </p>
-            </QuizDetails>
-          )}
+          {text("recurringTask", currentView.title, undefined, 600)}
         </>
       );
       break;
     case 13:
-      screen = (
-        <>
-          {text(
-            "failedAttempts",
-            "Was hast du ausprobiert, das nicht wie erhofft funktioniert hat?",
-            "Optional. Zum Beispiel Anzeigen über eine Agentur, kaum passende Bewerbungen oder ein Kurs ohne Empfehlungsablauf. Bitte keine Patientendaten."
-          )}
-          {currentView.keys.includes("failedAttempts") && (
-            <QuizDetails>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                So kann dein Plan frühere Versuche berücksichtigen, statt
-                dieselbe Maßnahme ungeprüft erneut vorzuschlagen.
-              </p>
-            </QuizDetails>
-          )}
-        </>
-      );
+      screen = <>{text("failedAttempts", currentView.title)}</>;
       break;
     case 14:
       screen = (
         <>
-          <QuizFields>
-            {number(
-              "targetTreatmentHours",
-              "Gewünschte eigene Behandlungsstunden / Woche",
-              168
-            )}
-            {number(
-              "targetExtraProfit",
-              "Gewünschter zusätzlicher Gewinn / Monat in €"
-            )}
-            {number("targetNewFte", "Gewünschte neue Therapeuten in FTE", 500)}
-            {input(
-              "targetPeriod",
-              "Bis wann / in welchem Zeitraum?",
-              undefined,
-              "Zum Beispiel in sechs Monaten"
-            )}
-          </QuizFields>
-          {(currentView.keys.includes("targetTreatmentHours") ||
-            currentView.keys.includes("targetExtraProfit") ||
-            currentView.keys.includes("targetNewFte") ||
-            currentView.keys.includes("targetPeriod")) && (
-            <QuizDetails>
-              <p className="text-xs text-muted-foreground">
-                Das sind deine Ziele, keine Prognosen. Zielzahlen dürfen leer
-                bleiben.
-              </p>
-            </QuizDetails>
-          )}
-          {multiple(
-            "constraints",
-            "Was muss bei der Umsetzung berücksichtigt werden? *",
-            CONSTRAINTS,
-            "Keine besondere Grenze"
-          )}
-          {select(
+          {text("targetGoal", currentView.title)}
+
+          {selection("effort", currentView.title, [
+            ["klein", "Mit kleinen, gut machbaren Schritten starten"],
+            ["regelmaessig", "Regelmäßig Zeit einplanen und Aufgaben umsetzen"],
+            ["konsequent", "Das Ziel priorisieren und konsequent dranbleiben"],
+            ["unklar", "Erst den nötigen Einsatz gemeinsam einschätzen"],
+          ])}
+          {selection(
             "ownSystem",
             "Bist du offen für ein eigenes System mit klaren Abläufen?",
             YES_NO
@@ -1136,22 +968,13 @@ export default function PraxisWachstumsplanStart() {
     default:
       screen = (
         <>
-          {currentView.contactKey === "name" && (
-            <QuizDetails title="Was nach deiner Abgabe passiert">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Fast geschafft. Nach bestätigter Abgabe wird dein persönlicher
-                Plan erstellt. Du kannst ihn privat im Browser lesen und über
-                die Druckfunktion sichern.
-              </p>
-            </QuizDetails>
-          )}
           {(
             [
               ["name", "Dein vollständiger Name *", "text", "name"],
               ["email", "Deine E-Mail-Adresse *", "email", "email"],
               [
                 "phone",
-                "An welche WhatsApp-Nummer können wir den Plan senden? *",
+                "An welche WhatsApp-Nummer dürfen wir deinen individualisierten Wachstumsplan senden, sobald er fertig erstellt ist?",
                 "tel",
                 "tel",
               ],
@@ -1160,10 +983,7 @@ export default function PraxisWachstumsplanStart() {
             .filter(([key]) => currentView.contactKey === key)
             .map(([key, label, type, autocomplete]) => (
               <div key={key}>
-                <label
-                  htmlFor={`growth-contact-${key}`}
-                  className="text-sm font-semibold"
-                >
+                <label htmlFor={`growth-contact-${key}`} className="sr-only">
                   {label}
                 </label>
                 <input
@@ -1192,9 +1012,9 @@ export default function PraxisWachstumsplanStart() {
                 )}
               </div>
             ))}
-          {currentView.contactKey === "whatsappConsent" && (
+          {currentView.contactKey === "phone" && (
             <>
-              <label className="flex min-h-11 items-start gap-3 rounded-lg border border-gold/25 bg-gold/5 p-3 text-sm leading-relaxed">
+              <label className="flex min-h-11 items-start gap-3 rounded-lg border border-gold/25 bg-gold/5 p-2 text-xs leading-snug sm:p-3 sm:text-sm sm:leading-relaxed">
                 <input
                   type="checkbox"
                   name="whatsappConsent"
@@ -1207,73 +1027,31 @@ export default function PraxisWachstumsplanStart() {
                   className="mt-1 h-4 w-4 shrink-0 accent-gold"
                 />
                 <span>
-                  Ich möchte meinen angeforderten Praxis-Wachstumsplan über
-                  WhatsApp erhalten und stimme der Verwendung meiner Nummer
-                  ausschließlich für diesen Planversand zu. *
+                  Ich möchte meinen angeforderten Wachstumsplan per WhatsApp
+                  erhalten. Meine Nummer wird dafür verwendet. *
                 </span>
               </label>
               {errors.whatsappConsent && (
-                <p role="alert" className="text-xs text-amber-200">
+                <p role="alert" className="col-span-2 text-xs text-amber-200">
                   {errors.whatsappConsent}
                 </p>
               )}
             </>
           )}
-          {currentView.contactKey === "followupConsent" && (
-            <label className="flex min-h-11 items-start gap-3 rounded-lg border border-white/15 p-3 text-sm leading-relaxed">
-              <input
-                type="checkbox"
-                name="followupConsent"
-                checked={contact.followupConsent}
-                onChange={event =>
-                  contactUpdate("followupConsent", event.target.checked)
-                }
-                className="mt-1 h-4 w-4 shrink-0 accent-gold"
-              />
-              <span>
-                Optional: PhysioFreiheit darf mich zur Besprechung meines Plans
-                und einer möglichen Zusammenarbeit kontaktieren. Nicht
-                erforderlich für meinen Plan.
-              </span>
-            </label>
-          )}
-          {(currentView.contactKey === "phone" ||
-            currentView.contactKey === "whatsappConsent") && (
-            <QuizDetails title="Nummernprüfung und Versand">
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Die WhatsApp-Erreichbarkeit lässt sich durch die Nummernprüfung
-                nicht bestätigen. Die nächste Seite zeigt den tatsächlichen
-                Versandstand. Ist automatischer Versand nicht verfügbar, kannst
-                du deinen fertigen Plan dort lesen und einen angebotenen Chat
-                selbst öffnen.
-              </p>
-            </QuizDetails>
-          )}
-          {currentView.contactKey === "followupConsent" && decisionInvite && (
-            <QuizDetails title="Mitentscheider freiwillig einladen">
-              <p className="text-sm leading-relaxed">
-                Wenn du später die kostenlose Praxisanalyse möchtest, lade bitte{" "}
-                {decisionInvite} freiwillig mit ein. Gemeinsam könnt ihr
-                Umsetzung und Verantwortung klären.
-              </p>
-            </QuizDetails>
-          )}
           {(currentView.contactKey === "name" || lastView) && (
-            <QuizDetails title="Verwendung deiner Angaben">
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Wir verwenden deine Angaben für Erstellung und angeforderten
-                Planversand. Mehr dazu in der{" "}
-                <a
-                  href="/datenschutz"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gold underline underline-offset-2"
-                >
-                  Datenschutzerklärung
-                </a>
-                . Du buchst hier keinen Termin.
-              </p>
-            </QuizDetails>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Wir verwenden deine Angaben für Erstellung und angeforderten
+              Planversand. Mehr dazu in der{" "}
+              <a
+                href="/datenschutz"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-gold underline underline-offset-2"
+              >
+                Datenschutzerklärung
+              </a>
+              . Du buchst hier keinen Termin.
+            </p>
           )}
         </>
       );
@@ -1291,10 +1069,12 @@ export default function PraxisWachstumsplanStart() {
         <form
           data-growth-quiz={currentView.id}
           data-growth-quiz-group={step}
+          data-growth-quiz-auto-advance={singleSelection ? "true" : "false"}
           onSubmit={event => {
             event.preventDefault();
-            if (lastView) void submit();
-            else void next();
+            if (lastView) {
+              if (localValidation()) void submit();
+            } else if (!singleSelection) void next();
           }}
           noValidate
           className="min-w-0"
@@ -1302,16 +1082,53 @@ export default function PraxisWachstumsplanStart() {
           <h1
             ref={heading}
             tabIndex={-1}
-            className="mb-2 text-[22px] font-bold leading-tight outline-none sm:mb-5 sm:text-[28px]"
+            className={`${currentView.id === "selfBottleneck" ? "mb-1 text-xl sm:mb-5 sm:text-[28px]" : currentView.id === "contact-phone" ? "mb-2 text-xl sm:mb-5 sm:text-[28px]" : "mb-2 text-[22px] sm:mb-5 sm:text-[28px]"} font-bold leading-tight outline-none`}
           >
-            {currentView.title}
+            {currentView.id === "targetGoal" ? (
+              <>
+                <span className="block text-base font-normal leading-relaxed text-muted-foreground sm:text-lg">
+                  Wenn du durch die Unterstützung von PhysioFreiheit ein
+                  einziges Ziel in den nächsten 6 Monaten mit deiner Praxis
+                  sicher erreichen könntest:
+                </span>
+                <span className="mt-2 block">Welches wäre das?</span>
+                <span className="mt-1 block text-sm font-normal text-muted-foreground">
+                  Gerne konkret.
+                </span>
+              </>
+            ) : (
+              currentView.title
+            )}
           </h1>
+          {inlineHint[currentView.id] && (
+            <p
+              data-growth-quiz-inline-hint
+              className="mb-2 text-xs leading-relaxed text-muted-foreground"
+            >
+              {inlineHint[currentView.id]}
+            </p>
+          )}
           <fieldset
             disabled={starting || submitting || uncertain}
             className="min-w-0 space-y-3"
           >
             {screen}
           </fieldset>
+          {submitting && (
+            <div className="mt-3" role="status" aria-live="polite">
+              <p className="mb-2 text-sm">
+                Deine Angaben werden gespeichert und dein individueller
+                Wachstumsplan wird vorbereitet.
+              </p>
+              <div
+                role="progressbar"
+                aria-label="Dein Wachstumsplan wird vorbereitet"
+                className="h-2 overflow-hidden rounded-full bg-white/10"
+              >
+                <div className="h-full w-1/3 rounded-full bg-gold motion-safe:animate-pulse" />
+              </div>
+            </div>
+          )}
           {apiError && (
             <div className="mt-3">
               <GrowthError>{apiError}</GrowthError>
@@ -1327,82 +1144,66 @@ export default function PraxisWachstumsplanStart() {
               Abgabe prüfen, ohne erneut zu senden
             </button>
           )}
-          <div className="mt-3 flex items-center gap-2">
-            {currentView.id !== visibleViews[0].id && (
-              <button
-                type="button"
-                onClick={back}
-                disabled={starting || submitting || uncertain}
-                data-growth-quiz-back
-                aria-label="Zurück zur vorherigen Frage"
-                className="inline-flex min-h-12 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-sm text-muted-foreground hover:text-gold disabled:opacity-50"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Zurück</span>
-              </button>
-            )}
-            <button
-              data-growth-quiz-next
-              type="submit"
-              disabled={starting || submitting || uncertain}
-              className={`${growthPrimary} flex-1`}
+          {(!singleSelection || currentView.id !== visibleViews[0].id) && (
+            <div
+              className={`${currentView.id === "selfBottleneck" ? "mt-1" : "mt-3"} flex items-center gap-2`}
             >
-              {starting || submitting ? (
-                <>
-                  <Loader2
-                    className="h-4 w-4 motion-safe:animate-spin"
-                    aria-hidden="true"
-                  />
-                  {starting
-                    ? "Website wird bestätigt …"
-                    : "Abgabe wird bestätigt …"}
-                </>
-              ) : (
-                <>
-                  {lastView
-                    ? "Wachstumsplan erstellen"
-                    : currentView.keys.includes("website")
-                      ? "Website bestätigen"
-                      : "Weiter"}
-                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </>
+              {currentView.id !== visibleViews[0].id && (
+                <button
+                  type="button"
+                  onClick={back}
+                  disabled={starting || submitting || uncertain}
+                  data-growth-quiz-back
+                  aria-label="Zurück zur vorherigen Frage"
+                  className={`inline-flex ${currentView.id === "selfBottleneck" ? "min-h-6 sm:min-h-12" : "min-h-12"} min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-sm text-muted-foreground hover:text-gold disabled:opacity-50`}
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">Zurück</span>
+                </button>
               )}
-            </button>
-          </div>
-          <QuizSocialProof />
+              {!singleSelection && (
+                <button
+                  data-growth-quiz-next
+                  type="submit"
+                  disabled={starting || submitting || uncertain}
+                  className={`${growthPrimary} flex-1`}
+                >
+                  {starting || submitting ? (
+                    <>
+                      <Loader2
+                        className="h-4 w-4 motion-safe:animate-spin"
+                        aria-hidden="true"
+                      />
+                      {starting
+                        ? "Website wird bestätigt …"
+                        : "Abgabe wird bestätigt …"}
+                    </>
+                  ) : (
+                    <>
+                      {lastView
+                        ? "Wachstumsplan erstellen"
+                        : currentView.keys.includes("website")
+                          ? "Website bestätigen"
+                          : "Weiter"}
+                      <ArrowRight
+                        className="h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
+          <QuizSocialProof
+            expert={["numbersQuality", "ownSystem", "contact-name"].includes(
+              currentView.id
+            )}
+            viewIndex={visibleViews.findIndex(
+              view => view.id === currentView.id
+            )}
+          />
         </form>
-        {session && !currentView.keys.includes("website") && (
-          <details className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            <summary className="cursor-pointer py-1 text-center">
-              Websiteprüfung:{" "}
-              {status?.crawlStatus === "ready"
-                ? "ausgewertet"
-                : status?.crawlStatus === "failed"
-                  ? "unvollständig"
-                  : "im Hintergrund"}
-            </summary>
-            <p role="status">
-              {status?.crawlStatus === "ready"
-                ? "Öffentliche Website-Inhalte wurden ausgewertet. Deinen fertigen Plan erstellen wir nach deiner Abgabe."
-                : status?.crawlStatus === "failed"
-                  ? "Die Website konnte nicht vollständig ausgewertet werden. Du kannst weiter antworten; fehlende Hinweise werden nicht erfunden."
-                  : "Deine öffentliche Website wird im Hintergrund geprüft. Du kannst den Fragebogen weiter ausfüllen."}
-              {statusError && (
-                <span className="mt-2 block">
-                  Der aktuelle Prüfstand ist gerade nicht erreichbar. Deine
-                  Antworten bleiben erhalten.{" "}
-                  <button
-                    type="button"
-                    onClick={() => void refresh()}
-                    className="text-gold underline"
-                  >
-                    Stand erneut prüfen
-                  </button>
-                </span>
-              )}
-            </p>
-          </details>
-        )}
       </WachstumsplanQuizShell>
     </>
   );

@@ -71,6 +71,9 @@ describe("Growth HTML access boundary", () => {
     "/praxis-wachstumsplan/start",
     "/danke-praxis-wachstumsplan",
     "/praxis-wachstumsplan/ergebnis",
+    "/praxis-wachstumsplan/start/teamSize",
+    "/praxis-wachstumsplan/start/contact-email",
+    "/praxis-wachstumsplan/start/untrusted/arbitrary",
   ]) {
     it(`removes replay/marketing before execution on ${path}`, () => {
       expect(isPrivateGrowthPath(path)).toBe(true);
@@ -84,6 +87,19 @@ describe("Growth HTML access boundary", () => {
       expect(html).toContain('src="/src/main.tsx"');
     });
   }
+  it("does not reflect private suffixes, queries or fragments into metadata", () => {
+    const html = renderGrowthSeo(base, "/praxis-wachstumsplan/start/not-an-answer?email=secret@example.test#token=secret");
+    expect(html).toContain('href="https://go.physiofreiheit.de/praxis-wachstumsplan/start"');
+    expect(html).not.toContain("not-an-answer");
+    expect(html).not.toContain("secret");
+  });
+  it("reuses existing no-store, no-referrer and noindex response boundaries", () => {
+    const middleware = readFileSync(new URL("../_core/vite.ts", import.meta.url), "utf8");
+    expect(middleware.match(/if \(isPrivateGrowthPath\(pathname\)\)/g)).toHaveLength(2);
+    expect(middleware.match(/"Cache-Control":"no-store, private"/g)).toHaveLength(2);
+    expect(middleware.match(/"Referrer-Policy":"no-referrer"/g)).toHaveLength(2);
+    expect(middleware.match(/"X-Robots-Tag":"noindex, nofollow"/g)).toHaveLength(2);
+  });
   it("preserves unrelated existing pages", () => {
     expect(renderGrowthSeo(base, "/selbstzahler")).toBe(base);
     expect(isPrivateGrowthPath("/selbstzahler")).toBe(false);
@@ -96,6 +112,10 @@ describe("Private aliases", () => {
     "/praxis-wachstumsplan/start/",
     "/DANKE-PRAXIS-WACHSTUMSPLAN",
     "/%70raxis-wachstumsplan/ergebnis/",
+    "/PRAXIS-WACHSTUMSPLAN/START/TEAMSIZE/",
+    "/praxis-wachstumsplan/start/%63ontact-email",
+    "/praxis-wachstumsplan/start/%2fprivate",
+    "/praxis-wachstumsplan/start/teamSize?secret=yes#private",
   ]) {
     it(path, () => {
       expect(isPrivateGrowthPath(path)).toBe(true);

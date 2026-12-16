@@ -84,7 +84,8 @@ function Router() {
           <Route path="/danke-selbstzahler" component={DankeSelbstzahler} />
           <Route path="/selbstzahler" component={Selbstzahler} />
           <Route path="/praxis-wachstumsplan" component={PraxisWachstumsplan} />
-          <Route path="/praxis-wachstumsplan/start" component={PraxisWachstumsplanStart} />
+          <Route key="growth-quiz" path="/praxis-wachstumsplan/start/:question" component={PraxisWachstumsplanStart} />
+          <Route key="growth-quiz" path="/praxis-wachstumsplan/start" component={PraxisWachstumsplanStart} />
           <Route path="/praxis-wachstumsplan/ergebnis" component={PraxisWachstumsplanErgebnis} />
           <Route path="/danke-praxis-wachstumsplan" component={DankePraxisWachstumsplan} />
           <Route path="/termin" component={Termin} />

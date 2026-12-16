@@ -14,64 +14,37 @@ export type QuizView = {
   title: string;
   keys: Key[];
   contactKey?: QuizContactKey;
-  optionOffset?: number;
-  optionLimit?: number;
 };
 
 export const QUIZ_GROUP_KEYS: Key[][] = [
   ["teamSize"],
-  ["practiceName", "location", "website"],
-  ["role", "coDecisionMakers", "goal"],
-  ["sites", "therapistFte", "openFte", "demand"],
+  ["practiceName", "website"],
+  ["role", "goal"],
+  ["therapistFte", "openFte", "demand"],
   [
     "rooms",
     "viableWorkplace",
-    "onboardingOwner",
     "applications",
+    "referralApplications",
     "interviews",
     "hires",
-    "responseTime",
   ],
   ["activities", "strengths"],
-  ["ownerTreatmentHours", "ownerWorkHours", "developmentTime"],
+  ["ownerTreatmentHours", "ownerWorkHours", "strategicHours"],
   ["revenue", "gkvPercent", "profit", "numbersQuality"],
   ["agencySpend", "agencyTypes"],
   ["offers"],
-  ["offerName", "price", "additionalCosts", "sales", "capacity", "valueBasis"],
-  ["recommendationProcess", "recommendations", "bookings"],
-  ["selfBottleneck", "recurringTask", "delegatedOwner"],
+  [],
+  ["bookings"],
+  ["selfBottleneck", "recurringTask"],
   ["failedAttempts"],
-  [
-    "targetTreatmentHours",
-    "targetExtraProfit",
-    "targetNewFte",
-    "targetPeriod",
-    "constraints",
-    "ownSystem",
-    "extraContext",
-  ],
+  ["targetGoal", "effort", "ownSystem", "extraContext"],
   [],
 ];
 
 function view(group: number, title: string, ...keys: Key[]): QuizView {
   return { id: keys.join("-"), group, title, keys };
 }
-function choices(
-  group: number,
-  key: Key,
-  title: string,
-  count: number
-): QuizView[] {
-  return Array.from({ length: Math.ceil(count / 3) }, (_, index) => ({
-    id: `${key}-${index}`,
-    group,
-    title: index === 0 ? title : `Weitere Auswahl: ${title}`,
-    keys: [key],
-    optionOffset: index * 3,
-    optionLimit: 3,
-  }));
-}
-
 /** These are display pages, not new contractual questions or numbered steps. */
 export const QUIZ_VIEWS: QuizView[] = [
   view(
@@ -81,14 +54,24 @@ export const QUIZ_VIEWS: QuizView[] = [
   ),
   view(1, "Wie lautet deine öffentliche Praxis-Website?", "website"),
   view(1, "Wie heißt deine Praxis?", "practiceName"),
-  view(1, "In welchem Ort / welcher Region liegt deine Praxis?", "location"),
   view(2, "Welche Rolle hast du in der Praxis?", "role"),
-  view(2, "Wer muss wichtige Entscheidungen mittragen?", "coDecisionMakers"),
   view(2, "Was ist dein wichtigstes Ziel?", "goal"),
-  view(3, "Wie viele Standorte hat deine Praxis?", "sites"),
-  view(3, "Wie viel Therapeutenkapazität habt ihr?", "therapistFte", "openFte"),
+  view(
+    3,
+    "Wie viele angestellte Therapeuten arbeiten in deiner Praxis, umgerechnet auf Vollzeitstellen (FTE)?",
+    "therapistFte"
+  ),
+  view(
+    3,
+    "Wie viele Therapeutenstellen sind offen oder werden absehbar frei, umgerechnet auf Vollzeitstellen (FTE)?",
+    "openFte"
+  ),
   view(3, "Wie ist die aktuelle Patientennachfrage?", "demand"),
-  view(4, "Sind passende Räume vorhanden?", "rooms"),
+  view(
+    4,
+    "Hast du genügend Behandlungsräume, um zusätzliche Therapeuten beschäftigen zu können?",
+    "rooms"
+  ),
   view(
     4,
     "Ist der Arbeitsplatz wirtschaftlich tragfähig kalkuliert?",
@@ -96,92 +79,92 @@ export const QUIZ_VIEWS: QuizView[] = [
   ),
   view(
     4,
-    "Gibt es eine verantwortliche Person für die Einarbeitung?",
-    "onboardingOwner"
+    "Wie viele Bewerbungen hast du in den letzten 12 Monaten erhalten?",
+    "applications"
   ),
+  view(4, "Wie viele davon kamen über Empfehlungen?", "referralApplications"),
   view(
     4,
-    "Wie lief das Recruiting im letzten Monat?",
-    "applications",
+    "Wie viele Bewerbungsgespräche gab es in den letzten 12 Monaten?",
     "interviews"
   ),
   view(
     4,
-    "Wie viele Zusagen / Einstellungen gab es im letzten Monat?",
+    "Wie viele Zusagen / Einstellungen gab es in den letzten 12 Monaten?",
     "hires"
   ),
-  view(4, "Wie schnell antwortet ihr auf Bewerbungen?", "responseTime"),
-  ...choices(5, "activities", "Woran arbeitet ihr heute schon?", 7),
-  view(5, "Was läuft bereits gut?", "strengths"),
+  view(
+    5,
+    "Was habt ihr in den letzten 90 Tagen konkret umgesetzt?",
+    "activities"
+  ),
+  view(
+    5,
+    "Welche konkrete Maßnahme hat deiner Praxis zuletzt nachweislich geholfen?",
+    "strengths"
+  ),
   view(
     6,
-    "Wie sieht deine eigene Arbeitswoche aus?",
-    "ownerTreatmentHours",
+    "Wie viele Stunden pro Woche behandelst du selbst?",
+    "ownerTreatmentHours"
+  ),
+  view(
+    6,
+    "Wie viele Stunden pro Woche arbeitest du insgesamt?",
     "ownerWorkHours"
   ),
   view(
     6,
-    "Wie viel Entwicklungszeit kannst du reservieren?",
-    "developmentTime"
+    "Wie viele Stunden pro Woche arbeitest du strategisch an der Weiterentwicklung deiner Praxis?",
+    "strategicHours"
   ),
-  view(7, "Wie hoch ist dein monatlicher Praxisumsatz?", "revenue"),
+  view(
+    7,
+    "Wie hoch war dein durchschnittlicher Monatsumsatz in den letzten 3 Monaten?",
+    "revenue"
+  ),
   view(7, "Wie hoch ist der GKV-Heilmittelumsatz-Anteil?", "gkvPercent"),
-  view(7, "Wie hoch ist dein monatliches Betriebsergebnis?", "profit"),
+  view(
+    7,
+    "Wie hoch war dein durchschnittliches monatliches Betriebsergebnis in den letzten 3 Monaten?",
+    "profit"
+  ),
   view(7, "Wie verlässlich sind diese Zahlen?", "numbersQuality"),
   view(8, "Wie hoch sind deine monatlichen Agenturkosten?", "agencySpend"),
-  ...choices(8, "agencyTypes", "Welche Dienstleistungen bezahlst du?", 6),
-  ...choices(9, "offers", "Welche Zusatzangebote bestehen heute?", 5),
-  view(10, "Welches Angebot betrachten wir konkret?", "offerName"),
-  view(
-    10,
-    "Was kostet ein Verkauf deines Angebots?",
-    "price",
-    "additionalCosts"
-  ),
-  view(10, "Wie oft wird dein Angebot verkauft?", "sales", "capacity"),
-  view(
-    10,
-    "Sind Preis und zusätzliche Kosten netto oder brutto?",
-    "valueBasis"
-  ),
+  view(8, "Welche Dienstleistungen bezahlst du?", "agencyTypes"),
+  view(9, "Welche Zusatzangebote bestehen heute?", "offers"),
   view(
     11,
-    "Gibt es einen schriftlichen Empfehlungsablauf?",
-    "recommendationProcess"
-  ),
-  view(
-    11,
-    "Wie oft wird empfohlen und gebucht?",
-    "recommendations",
+    "Wie viele Buchungen sind im letzten Monat aus Empfehlungen entstanden?",
     "bookings"
   ),
-  view(12, "Wo stockt es aus deiner Sicht?", "selfBottleneck"),
-  view(12, "Welche Aufgabe bleibt an dir hängen?", "recurringTask"),
-  view(12, "Wer ist dafür außer dir verantwortlich?", "delegatedOwner"),
+  view(12, "Was ist dein größter Praxisengpass?", "selfBottleneck"),
+  view(
+    12,
+    "Welche 1 bis 3 Aufgaben nerven dich im Alltag und bleiben trotzdem bei dir hängen?",
+    "recurringTask"
+  ),
   view(13, "Was hat bisher nicht wie erhofft funktioniert?", "failedAttempts"),
   view(
     14,
-    "Wie viele Stunden möchtest du selbst behandeln?",
-    "targetTreatmentHours"
+    "Wenn du durch die Unterstützung von PhysioFreiheit ein einziges Ziel in den nächsten 6 Monaten mit deiner Praxis sicher erreichen könntest, welches wäre das? (Gerne konkret)",
+    "targetGoal"
   ),
   view(
     14,
-    "Wie viel zusätzlichen Gewinn möchtest du erreichen?",
-    "targetExtraProfit"
+    "Wie viel Einsatz bist du bereit, für dieses Ziel zu geben?",
+    "effort"
   ),
-  view(14, "Wie viele neue Therapeuten möchtest du gewinnen?", "targetNewFte"),
-  view(14, "Bis wann möchtest du deine Ziele erreichen?", "targetPeriod"),
-  ...choices(14, "constraints", "Was muss bei der Umsetzung passen?", 7),
   view(
     14,
-    "Bist du offen für ein eigenes System mit klaren Abläufen?",
+    "Bist du offen dafür, bewährte Systeme zu nutzen, die schon über 270 Praxisinhabern vor dir geholfen haben?",
     "ownSystem"
   ),
   view(14, "Was sollten wir sonst noch wissen?", "extraContext"),
   {
     id: "contact-name",
     group: 15,
-    title: "Wie heißt du?",
+    title: "Wie dürfen wir dich nennen?",
     keys: [],
     contactKey: "name",
   },
@@ -195,36 +178,67 @@ export const QUIZ_VIEWS: QuizView[] = [
   {
     id: "contact-phone",
     group: 15,
-    title: "An welche WhatsApp-Nummer können wir den Plan senden?",
+    title:
+      "An welche WhatsApp-Nummer dürfen wir deinen individualisierten Wachstumsplan senden, sobald er fertig erstellt ist?",
     keys: [],
     contactKey: "phone",
   },
-  {
-    id: "contact-whatsappConsent",
-    group: 15,
-    title: "Dürfen wir dir deinen Plan über WhatsApp senden?",
-    keys: [],
-    contactKey: "whatsappConsent",
-  },
-  {
-    id: "contact-followupConsent",
-    group: 15,
-    title: "Möchtest du deinen Plan mit uns besprechen?",
-    keys: [],
-    contactKey: "followupConsent",
-  },
 ];
+
+const SINGLE_SELECTION_KEYS: Key[] = [
+  "teamSize",
+  "role",
+  "goal",
+  "demand",
+  "rooms",
+  "viableWorkplace",
+  "numbersQuality",
+  "selfBottleneck",
+  "ownSystem",
+  "effort",
+];
+
+/** Only explicit radio choices advance; never text, checkbox groups or contact/consent. */
+export function isQuizSingleSelectionView(current: QuizView): boolean {
+  return (
+    !current.contactKey &&
+    current.keys.length === 1 &&
+    SINGLE_SELECTION_KEYS.includes(current.keys[0])
+  );
+}
 
 export function prepareQuizAnswers(
   answers: Partial<GrowthAnswers>
 ): Partial<GrowthAnswers> {
-  const result = { ...answers };
+  const result: Partial<GrowthAnswers> = {
+    ...answers,
+    recruitingPeriod: "12-months",
+    financialPeriod: "3-month-average",
+    onboardingOwner: "unklar",
+    responseTime: "unklar",
+    developmentTime: "unklar",
+    offerName: "",
+    additionalCosts: null,
+    price: null,
+    sales: null,
+    capacity: null,
+    valueBasis: "unklar",
+    recommendationProcess: "unklar",
+    recommendations: null,
+    delegatedOwner: "",
+    targetTreatmentHours: null,
+    targetExtraProfit: null,
+    targetNewFte: null,
+    targetPeriod: "6 Monate",
+    constraints: [],
+  };
   if (!(Number(result.openFte) > 0))
     Object.assign(result, {
       rooms: "unklar",
       viableWorkplace: "unklar",
       onboardingOwner: "unklar",
       applications: null,
+      referralApplications: null,
       interviews: null,
       hires: null,
       responseTime: "unklar",
@@ -243,6 +257,47 @@ export function prepareQuizAnswers(
     });
   return result;
 }
+export function failedAttemptsQuizTitle(
+  bottleneck: string | undefined
+): string {
+  if (
+    bottleneck?.startsWith("Zu wenig Patienten") ||
+    bottleneck === "Zu wenig passende Patienten"
+  )
+    return "Was hat bisher nicht funktioniert, um mehr Nachfrage und neue Patienten zu gewinnen?";
+  if (
+    bottleneck?.startsWith("Zu wenig passende Mitarbeiter") ||
+    bottleneck?.startsWith("Zu wenig passende Therapeuten")
+  )
+    return "Was hat bisher nicht funktioniert, um passende Therapeuten einzustellen?";
+  if (
+    bottleneck?.startsWith("Zu wenig Selbstzahlerumsatz") ||
+    bottleneck?.startsWith("Praxis voll")
+  )
+    return "Was hat bisher nicht funktioniert, um mehr Selbstzahlerumsatz zu erzielen?";
+  if (
+    bottleneck?.startsWith("Zu viel eigene Behandlung") ||
+    bottleneck?.startsWith("Für mehr Umsatz")
+  )
+    return "Was hat bisher nicht funktioniert, um weniger selbst zu behandeln und aus der Zeit-gegen-Geld-Falle auszubrechen?";
+  if (
+    bottleneck?.startsWith("Keine Zeit für Praxisentwicklung") ||
+    bottleneck?.startsWith("Ich bin im Tagesgeschäft")
+  )
+    return "Was hat bisher nicht funktioniert, um Zeit für die Weiterentwicklung deiner Praxis zu gewinnen?";
+  if (
+    bottleneck?.startsWith("Fehlende Abläufe") ||
+    bottleneck?.startsWith("Fehlende klare Abläufe")
+  )
+    return "Was hat bisher nicht funktioniert, um klare Abläufe und Zuständigkeiten aufzubauen?";
+  if (
+    bottleneck?.startsWith("Keine Online-Umsätze") ||
+    bottleneck?.startsWith("Ich weiß nicht, wie ich kassenunabhängige")
+  )
+    return "Was hat bisher nicht funktioniert, um Online-Umsätze aufzubauen?";
+  return "Was hast du bisher versucht, um deinen Praxisengpass zu lösen, und was hat nicht funktioniert?";
+}
+
 export function getQuizViews(answers: Partial<GrowthAnswers>): QuizView[] {
   const hasOffer = Boolean(
     answers.offers?.length && !answers.offers.includes("Noch nichts")
@@ -251,6 +306,10 @@ export function getQuizViews(answers: Partial<GrowthAnswers>): QuizView[] {
     item =>
       !(item.group === 4 && !(Number(answers.openFte) > 0)) &&
       !([10, 11].includes(item.group) && !hasOffer)
+  ).map(item =>
+    item.id === "failedAttempts"
+      ? { ...item, title: failedAttemptsQuizTitle(answers.selfBottleneck) }
+      : item
   );
 }
 export function restoreQuizView(
@@ -258,8 +317,36 @@ export function restoreQuizView(
   group: number,
   savedId?: string
 ): QuizView {
+  const restoredId =
+    savedId &&
+    [
+      "targetTreatmentHours",
+      "targetExtraProfit",
+      "targetNewFte",
+      "targetPeriod",
+    ].includes(savedId)
+      ? "targetGoal"
+      : savedId;
+  const legacyId = restoredId?.replace(
+    /^(activities|agencyTypes|offers|constraints)-\d+$/,
+    "$1"
+  );
+  const splitId =
+    legacyId === "therapistFte-openFte"
+      ? "therapistFte"
+      : legacyId === "ownerTreatmentHours-ownerWorkHours"
+        ? "ownerTreatmentHours"
+        : legacyId === "price-additionalCosts"
+          ? "price"
+          : legacyId === "sales-capacity"
+            ? "sales"
+            : legacyId === "recommendations-bookings"
+              ? "recommendations"
+              : legacyId === "developmentTime"
+                ? "strategicHours"
+                : legacyId;
   return (
-    views.find(item => item.id === savedId) ||
+    views.find(item => item.id === splitId) ||
     views.find(item => item.group >= group) ||
     views[0]
   );
@@ -295,6 +382,10 @@ export function validateQuizView(
 ): Record<string, string> {
   if (current.contactKey) {
     const all = validateGrowthContact(contact).errors;
+    if (current.contactKey === "phone" && all.whatsappConsent)
+      return {
+        phone: "Bitte bestätige den angeforderten Planversand per WhatsApp.",
+      };
     return all[current.contactKey]
       ? { [current.contactKey]: all[current.contactKey] }
       : {};
@@ -313,6 +404,11 @@ export function validateQuizView(
             ? issue.message
             : "Bitte prüfe dieses Feld und wähle eine gültige Angabe.";
     }
+  for (const key of ["recurringTask", "failedAttempts"] as const) {
+    if (keys.includes(key) && !answers[key]?.trim())
+      errors[key] =
+        "Bitte beantworte diese Frage. Falls du noch nichts versucht hast, kannst du das hier angeben.";
+  }
   if (
     keys.includes("website") &&
     !normalizeGrowthWebsite(answers.website || "")
@@ -322,24 +418,14 @@ export function validateQuizView(
   for (const [key, message] of [
     [
       "activities",
-      "Bitte wähle eine aktuelle Maßnahme oder Bisher keine konkrete Maßnahme.",
+      "Bitte wähle eine tatsächlich umgesetzte Maßnahme oder Keine dieser Maßnahmen.",
     ],
     ["agencyTypes", "Bitte wähle eine Agenturart oder Keine."],
-    ["constraints", "Bitte wähle deine Grenze oder Keine besondere Grenze."],
   ] as const) {
-    // Earlier option pages must allow reaching choices not yet displayed.
-    const lastOptions =
-      current.keys.includes(key) &&
-      next.id !== current.id &&
-      !next.keys.includes(key);
-    if (
-      ((groupComplete && keys.includes(key)) || lastOptions) &&
-      !answers[key]?.length
-    )
-      errors[key] = message;
+    if (keys.includes(key) && !answers[key]?.length) errors[key] = message;
   }
   if (
-    keys.includes("ownerTreatmentHours") &&
+    (keys.includes("ownerTreatmentHours") || keys.includes("ownerWorkHours")) &&
     answers.ownerTreatmentHours != null &&
     answers.ownerWorkHours != null &&
     answers.ownerTreatmentHours > answers.ownerWorkHours
@@ -355,13 +441,5 @@ export function validateQuizView(
   )
     errors.agencyTypes =
       "Bitte gib an, welche Agenturen du bezahlst, oder korrigiere deine Agenturkosten.";
-  // The shared schema requires offers; do not block before all their options are reachable.
-  if (
-    current.optionOffset !== undefined &&
-    next.keys.includes(current.keys[0]) &&
-    !answers.offers?.length &&
-    current.keys.includes("offers")
-  )
-    delete errors.offers;
   return errors;
 }
