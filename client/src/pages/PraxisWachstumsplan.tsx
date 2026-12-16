@@ -155,8 +155,9 @@ export default function PraxisWachstumsplan() {
                 <strong className="font-bold text-white">
                   270 betreuten Praxen
                 </strong>{" "}
-                wissen wir genau was wann zu tun ist. Beantworte ein paar Fragen
-                und erhalte Klarheit mit einem{" "}
+                wissen wir genau was wann zu tun ist.{" "}
+                <br />
+                Beantworte ein paar Fragen und erhalte Klarheit mit einem{" "}
                 <strong className="font-bold text-white">
                   persönlichen Wachstumsplan
                 </strong>{" "}
