@@ -14,6 +14,7 @@ describe("Growth HTML access boundary", () => {
     );
     expect(html).toContain("PhysioFreiheit-System");
     expect(html).toContain("über 270 betreuten Praxen");
+    expect(html).toContain("Nach über 270 betreuten Praxen wissen wir genau was wann zu tun ist. Beantworte ein paar Fragen und erhalte Klarheit mit einem persönlichen Wachstumsplan für deinen aktuellen Engpass durch unser PhysioFreiheit-System");
     expect(html).toContain(
       'href="https://go.physiofreiheit.de/praxis-wachstumsplan"'
     );

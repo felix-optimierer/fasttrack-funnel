@@ -156,12 +156,10 @@ export default function PraxisWachstumsplan() {
                     <strong className="font-bold text-white">
                       270 betreuten Praxen
                     </strong>{" "}
-                    wissen wir, welcher Schritt wann sinnvoll ist.
-                  </p>
-                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-200 min-[375px]:text-[15px] sm:text-lg">
-                    Beantworte ein paar Fragen und erhalte deinen persönlichen
-                    Wachstumsplan für deinen aktuellen Engpass – mit unserem
-                    PhysioFreiheit-System.
+                    wissen wir genau was wann zu tun ist. Beantworte ein paar
+                    Fragen und erhalte Klarheit mit einem persönlichen
+                    Wachstumsplan für deinen aktuellen Engpass durch unser
+                    PhysioFreiheit-System
                   </p>
                 </div>
                 <ul
@@ -183,12 +181,11 @@ export default function PraxisWachstumsplan() {
                     label="Kostenlosen Plan erstellen"
                     className="mt-5 w-full sm:w-auto lg:mt-6"
                   />
-                  <p className="mt-2.5 text-xs text-slate-300">
-                    Kostenlos für Physiopraxis-Inhaber
-                  </p>
+                  <div className="mt-3">
+                    <GrowthCustomerProof />
+                  </div>
                 </div>
-                <div className="order-4 mt-5 flex flex-wrap items-center gap-4 lg:gap-6">
-                  <GrowthCustomerProof />
+                <div className="order-4 mt-5">
                   <GrowthExpertWidget />
                 </div>
               </div>
