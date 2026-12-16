@@ -157,9 +157,18 @@ export default function PraxisWachstumsplan() {
                       270 betreuten Praxen
                     </strong>{" "}
                     wissen wir genau was wann zu tun ist. Beantworte ein paar
-                    Fragen und erhalte Klarheit mit einem persönlichen
-                    Wachstumsplan für deinen aktuellen Engpass durch unser
-                    PhysioFreiheit-System
+                    Fragen und erhalte Klarheit mit einem{" "}
+                    <strong className="font-bold text-white">
+                      persönlichen Wachstumsplan
+                    </strong>{" "}
+                    für deinen{" "}
+                    <strong className="font-bold text-white">
+                      aktuellen Engpass
+                    </strong>{" "}
+                    durch unser{" "}
+                    <strong className="font-bold text-white">
+                      PhysioFreiheit-System
+                    </strong>
                   </p>
                 </div>
                 <ul
