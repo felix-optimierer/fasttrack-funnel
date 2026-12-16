@@ -8,6 +8,21 @@ const CUSTOMERS = Array.from(
 );
 const WIDGET_SCRIPT = "https://widget.trustmarkt.de/embed/v1/embed.js";
 
+export function growthWidgetReferrerSource(source: string, policy: string) {
+  if (policy === "origin") return null;
+  try {
+    const url = new URL(source);
+    if (
+      url.origin === "https://widget.trustmarkt.de" &&
+      url.pathname.startsWith("/embed/v1/render/")
+    )
+      return url.href;
+  } catch {
+    // Do not touch malformed or unrelated frames.
+  }
+  return null;
+}
+
 type TrustmarktWindow = Window & { initTrustmarktWidgets?: () => void };
 
 export function GrowthCustomerProof() {
@@ -46,6 +61,25 @@ export function GrowthExpertWidget() {
   const widget = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let cancelled = false;
+    const root = widget.current;
+    if (!root) return;
+    const setWidgetReferrer = () => {
+      if (cancelled) return;
+      const frame = root.querySelector<HTMLIFrameElement>("iframe");
+      if (!frame) return;
+      const source = growthWidgetReferrerSource(
+        frame.src,
+        frame.referrerPolicy
+      );
+      if (!source) return;
+      // Provider domain verification needs only our public origin, never paths,
+      // campaign parameters or private plan credentials. Keep page policy intact.
+      frame.referrerPolicy = "origin";
+      frame.src = source;
+    };
+    const observer = new MutationObserver(setWidgetReferrer);
+    observer.observe(root, { childList: true, subtree: true });
+    setWidgetReferrer();
     const init = () => {
       if (
         cancelled ||
@@ -75,6 +109,7 @@ export function GrowthExpertWidget() {
     }
     return () => {
       cancelled = true;
+      observer.disconnect();
       script?.removeEventListener("load", init);
     };
   }, []);
