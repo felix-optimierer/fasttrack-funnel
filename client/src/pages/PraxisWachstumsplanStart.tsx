@@ -1082,7 +1082,7 @@ export default function PraxisWachstumsplanStart() {
           <h1
             ref={heading}
             tabIndex={-1}
-            className={`${currentView.id === "selfBottleneck" ? "mb-1 text-xl sm:mb-5 sm:text-[28px]" : currentView.id === "contact-phone" ? "mb-2 text-xl sm:mb-5 sm:text-[28px]" : "mb-2 text-[22px] sm:mb-5 sm:text-[28px]"} font-bold leading-tight outline-none`}
+            className={`${currentView.id === "selfBottleneck" ? "mb-1 text-lg sm:mb-5 sm:text-[28px]" : currentView.id === "contact-phone" ? "mb-2 text-xl sm:mb-5 sm:text-[28px]" : "mb-2 text-[22px] sm:mb-5 sm:text-[28px]"} font-bold leading-tight outline-none`}
           >
             {currentView.id === "targetGoal" ? (
               <>

@@ -31,7 +31,7 @@ function getTabVisitorId(): string | null {
 export function useGrowthQuizPageView(questionId: unknown): void {
   const [, navigate] = useLocation();
   const track = trpc.tracking.pageView.useMutation();
-  const sent = useRef(new Set<GrowthQuizPage>());
+  const lastSentPage = useRef<GrowthQuizPage | null>(null);
   const visitorId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -43,12 +43,12 @@ export function useGrowthQuizPageView(questionId: unknown): void {
       // Wouter replace keeps the current quiz component/state and avoids a history entry per question.
       navigate(path, { replace: true });
     }
-    if (!isGrowthQuizTrackingHost(window.location.hostname) || sent.current.has(page)) return;
+    if (!isGrowthQuizTrackingHost(window.location.hostname) || lastSentPage.current === page) return;
     visitorId.current ??= getTabVisitorId();
     if (!visitorId.current) return;
-    sent.current.add(page);
+    lastSentPage.current = page;
     track.mutate({ page, visitorId: visitorId.current });
-    // Deliberately one measurement per question per mounted quiz, including back navigation.
+    // Count each question change, including revisits; suppress only same-question rerenders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [questionId, navigate]);
 }

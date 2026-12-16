@@ -138,7 +138,11 @@ export const QUIZ_VIEWS: QuizView[] = [
     "Wie viele Buchungen sind im letzten Monat aus Empfehlungen entstanden?",
     "bookings"
   ),
-  view(12, "Was ist dein größter Praxisengpass?", "selfBottleneck"),
+  view(
+    12,
+    "Was ist aus deiner Sicht der größte Engpass deiner Praxis?",
+    "selfBottleneck"
+  ),
   view(
     12,
     "Welche 1 bis 3 Aufgaben nerven dich im Alltag und bleiben trotzdem bei dir hängen?",

@@ -258,7 +258,7 @@ export default function DankePraxisWachstumsplan() {
                       referrerPolicy="no-referrer"
                       className={`${growthSecondary} mt-5 w-full`}
                     >
-                      Jetzt Termin buchen{" "}
+                      Jetzt kostenlose Praxisanalyse buchen{" "}
                       <ArrowRight
                         className="h-4 w-4 shrink-0"
                         aria-hidden="true"

@@ -852,7 +852,13 @@ describe("Final shortened questionnaire contract", () => {
     vi.stubGlobal("sessionStorage", { getItem: () => "selfBottleneck" });
     vi.mocked(readGrowthDraft).mockReturnValue({ answers, contact, step: 12 });
     const html = renderToStaticMarkup(createElement(PraxisWachstumsplanStart));
-    expect(html).toContain("Was ist dein größter Praxisengpass?");
+    expect(QUIZ_VIEWS.find(view => view.id === "selfBottleneck")?.title).toBe(
+      "Was ist aus deiner Sicht der größte Engpass deiner Praxis?"
+    );
+    expect(html).toContain(
+      "Was ist aus deiner Sicht der größte Engpass deiner Praxis?"
+    );
+    expect(html).not.toContain("Was ist dein größter Praxisengpass?");
     expect((html.match(/type="radio"/g) || []).length).toBe(8);
     expect(html).toContain("Zu wenig Patienten (fehlende Nachfrage)");
     expect(html).toContain("Engpass noch unklar (ich brauche Orientierung)");

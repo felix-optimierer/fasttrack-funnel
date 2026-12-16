@@ -99,18 +99,46 @@ describe("fixed public growth quiz identifiers", () => {
 });
 
 describe("isolated first-party hook (no DOM required)", () => {
-  it("replaces URLs, strips query/fragment and deduplicates question views on forward/back/rerender", () => {
+  it("replaces URLs, strips query/fragment and counts back navigation without counting same-question rerenders", () => {
     const win = mockWindow();
     renderHook("teamSize"); renderHook("website"); renderHook("teamSize"); renderHook("teamSize");
     expect(state.navigate).toHaveBeenCalledWith("/praxis-wachstumsplan/start/teamSize", { replace: true });
     expect(win.location.search).toBe(""); expect(win.location.hash).toBe("");
-    expect(state.mutate).toHaveBeenCalledTimes(2);
-    expect(state.mutate.mock.calls.map(([input]) => input.page)).toEqual([growthQuizPage("teamSize"), growthQuizPage("website")]);
+    expect(win.location.pathname).toBe("/praxis-wachstumsplan/start/teamSize");
+    expect(state.mutate).toHaveBeenCalledTimes(3);
+    expect(state.mutate.mock.calls.map(([input]) => input.page)).toEqual([growthQuizPage("teamSize"), growthQuizPage("website"), growthQuizPage("teamSize")]);
     const ids = state.mutate.mock.calls.map(([input]) => input.visitorId);
     expect(new Set(ids).size).toBe(1); expect(GROWTH_QUIZ_VISITOR_PATTERN.test(ids[0])).toBe(true);
     for (const [input] of state.mutate.mock.calls) expect(Object.keys(input).sort()).toEqual(["page", "visitorId"]);
     expect(win.sessionStorage.getItem).toHaveBeenCalledWith("ft_growth_quiz_tab_id");
     expect(fetch).not.toHaveBeenCalled();
+  });
+  it("counts every repeated forward/back revisit with the same anonymous tab ID and newest last-seen question", () => {
+    const win = mockWindow();
+    const visits = ["teamSize", "website", "practiceName", "website", "teamSize", "website", "teamSize"];
+    for (const id of visits) {
+      renderHook(id);
+      renderHook(id);
+      renderHook(id);
+    }
+    expect(state.mutate).toHaveBeenCalledTimes(visits.length);
+    expect(state.mutate.mock.calls.map(([input]) => input.page)).toEqual(visits.map(growthQuizPage));
+    const id = state.mutate.mock.calls[0][0].visitorId;
+    for (const [input] of state.mutate.mock.calls) expect(input).toEqual({ page: expect.any(String), visitorId: id });
+    expect(state.mutate).toHaveBeenLastCalledWith({ page: growthQuizPage("teamSize"), visitorId: id });
+    expect(win.sessionStorage.setItem).toHaveBeenCalledOnce();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("suppresses repeated same-question effects even when the URL needs sanitizing again", () => {
+    const win = mockWindow();
+    renderHook("website");
+    win.location.search = "?email=PRIVATE";
+    win.location.hash = "#token=PRIVATE";
+    renderHook("website"); renderHook("website");
+    expect(state.mutate).toHaveBeenCalledOnce();
+    expect(win.location.pathname).toBe("/praxis-wachstumsplan/start/website");
+    expect(win.location.search).toBe(""); expect(win.location.hash).toBe("");
+    expect(state.mutate.mock.calls[0][0]).toEqual({ page: growthQuizPage("website"), visitorId: expect.stringMatching(GROWTH_QUIZ_VISITOR_PATTERN) });
   });
   it("keeps SPA quiz identity when moving from the base to a question route", () => {
     const app = readFileSync(new URL("../../client/src/App.tsx", import.meta.url), "utf8");

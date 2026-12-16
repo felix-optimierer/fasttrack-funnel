@@ -130,7 +130,8 @@ describe("private Wachstumsplan thank-you page", () => {
     );
     expect(text(html)).not.toContain("Persönliche Nachricht abspielen");
     expect(html).toContain('href="/termin?quelle=praxis-wachstumsplan"');
-    expect(text(html)).toContain("Jetzt Termin buchen");
+    expect(text(html)).toContain("Jetzt kostenlose Praxisanalyse buchen");
+    expect(text(html)).not.toContain("Jetzt Termin buchen");
   });
 
   it("makes booking voluntary, without gating the plan or consenting to further calls", () => {
@@ -160,7 +161,7 @@ describe("private Wachstumsplan thank-you page", () => {
     expect(text(html)).not.toContain("wird gerade erstellt");
     expect(
       html.indexOf("Meinen privaten Praxis-Wachstumsplan ansehen")
-    ).toBeLessThan(html.indexOf("Jetzt Termin buchen"));
+    ).toBeLessThan(html.indexOf("Jetzt kostenlose Praxisanalyse buchen"));
     const planLink = html.match(
       /<a[^>]+href="\/praxis-wachstumsplan\/ergebnis"[^>]*>/
     )?.[0];
@@ -200,7 +201,7 @@ describe("private Wachstumsplan thank-you page", () => {
       expect(html).not.toContain('role="progressbar"');
       expect(text(html)).not.toContain("Deine Angaben sind gespeichert.");
       expect(text(html)).not.toContain("Dein Plan ist bereit.");
-      expect(text(html)).not.toContain("Jetzt Termin buchen");
+      expect(text(html)).not.toContain("Jetzt kostenlose Praxisanalyse buchen");
     }
   });
 
@@ -210,7 +211,7 @@ describe("private Wachstumsplan thank-you page", () => {
     const html = render();
     expect(text(html)).toContain("Dein Plan ist privat.");
     expect(html).not.toContain("growth-thankyou-video-title");
-    expect(html).not.toContain("Jetzt Termin buchen");
+    expect(html).not.toContain("Jetzt kostenlose Praxisanalyse buchen");
     expect(html).not.toContain('role="progressbar"');
     expect(state.privateMeta).toHaveBeenCalledOnce();
   });
