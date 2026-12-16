@@ -81,7 +81,7 @@ export function GrowthExpertWidget() {
   return (
     <div
       className="shrink-0"
-      style={{ width: 120, height: 84, overflow: "hidden" }}
+      style={{ width: 180, height: 126, overflow: "hidden" }}
       aria-label="Echte Bewertungen auf Expertenmarkt"
       data-growth-expert-widget
     >
@@ -89,7 +89,7 @@ export function GrowthExpertWidget() {
         style={{
           width: 240,
           height: 168,
-          transform: "scale(.5)",
+          transform: "scale(.75)",
           transformOrigin: "top left",
         }}
       >

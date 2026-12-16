@@ -13,6 +13,7 @@ import {
   Waypoints,
 } from "lucide-react";
 import { SEO } from "@/components/SEO";
+import { TripleSeals } from "@/components/funnel";
 import { SEO_CONFIG } from "@/lib/seo-config";
 import { usePageView } from "@/hooks/usePageView";
 import { captureGrowthTracking } from "@/lib/wachstumsplan";
@@ -91,7 +92,7 @@ const FAQS = [
 ];
 function StartCTA({
   className = "",
-  label = "Kostenlosen Wachstumsplan erstellen",
+  label = "Jetzt deinen kostenlosen Wachstumsplan erstellen",
 }: {
   className?: string;
   label?: string;
@@ -137,42 +138,42 @@ export default function PraxisWachstumsplan() {
               backgroundPosition: "center bottom",
             }}
           />
-          <div className="container pt-3 sm:pt-6 lg:pt-7">
-            <p className="mb-4 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.13em] text-gold sm:text-xs lg:mb-5">
+          <div className="container max-w-[1240px] pb-6 pt-2 sm:pt-5 lg:pt-5">
+            <p className="mb-2 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.13em] text-gold sm:text-xs lg:mb-3">
               <span className="h-1.5 w-1.5 rounded-full bg-gold" />
               Dein kostenloser Praxis-Wachstumsplan
             </p>
-            <h1 className="max-w-none font-display text-[1.6rem] font-extrabold leading-[1.16] tracking-tight min-[375px]:text-[1.85rem] sm:text-[2.6rem] lg:text-[3rem] xl:text-[3.15rem]">
+            <h1 className="max-w-none font-display text-2xl font-extrabold leading-[1.12] tracking-tight min-[375px]:text-[1.65rem] sm:text-[2rem] lg:text-[2.25rem] xl:text-[2.625rem]">
               Finde in 90 Sekunden deine 3 individuellen Hebel{" "}
-              <span className="text-gradient-gold">
+              <span className="text-gradient-gold lg:block">
                 für mehr Gewinn bei weniger Behandlungsstunden.
               </span>
             </h1>
-            <div className="mt-5 grid gap-6 lg:mt-6 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-12">
-              <div className="flex flex-col pb-2 lg:pb-9">
-                <div className="order-1">
-                  <p className="max-w-2xl text-sm leading-relaxed text-slate-200 min-[375px]:text-[15px] sm:text-lg">
-                    Nach über{" "}
-                    <strong className="font-bold text-white">
-                      270 betreuten Praxen
-                    </strong>{" "}
-                    wissen wir genau was wann zu tun ist. Beantworte ein paar
-                    Fragen und erhalte Klarheit mit einem{" "}
-                    <strong className="font-bold text-white">
-                      persönlichen Wachstumsplan
-                    </strong>{" "}
-                    für deinen{" "}
-                    <strong className="font-bold text-white">
-                      aktuellen Engpass
-                    </strong>{" "}
-                    durch unser{" "}
-                    <strong className="font-bold text-white">
-                      PhysioFreiheit-System
-                    </strong>
-                  </p>
-                </div>
+            <div className="mt-3" data-growth-subheadline>
+              <p className="max-w-none text-sm leading-[1.4] text-slate-200 min-[375px]:text-[15px] sm:text-lg lg:leading-[1.5]">
+                Nach über{" "}
+                <strong className="font-bold text-white">
+                  270 betreuten Praxen
+                </strong>{" "}
+                wissen wir genau was wann zu tun ist. Beantworte ein paar Fragen
+                und erhalte Klarheit mit einem{" "}
+                <strong className="font-bold text-white">
+                  persönlichen Wachstumsplan
+                </strong>{" "}
+                für deinen{" "}
+                <strong className="font-bold text-white">
+                  aktuellen Engpass
+                </strong>{" "}
+                durch unser{" "}
+                <strong className="font-bold text-white">
+                  PhysioFreiheit-System
+                </strong>
+              </p>
+            </div>
+            <div className="mt-4 grid gap-5 lg:mt-5 lg:grid-cols-[1.35fr_1fr] lg:items-start lg:gap-10">
+              <div className="flex flex-col">
                 <ul
-                  className="order-3 mt-5 space-y-2 text-sm text-slate-200 lg:order-2 lg:mt-4"
+                  className="order-3 mt-5 space-y-2 text-sm text-slate-200 lg:order-1 lg:mt-0"
                   data-growth-hero-bullets
                 >
                   <GrowthCheck>
@@ -185,29 +186,38 @@ export default function PraxisWachstumsplan() {
                     Keine erfundenen Zahlen oder Ergebnisgarantien.
                   </GrowthCheck>
                 </ul>
-                <div className="order-2 lg:order-3">
-                  <StartCTA
-                    label="Kostenlosen Plan erstellen"
-                    className="mt-5 w-full sm:w-auto lg:mt-6"
-                  />
-                  <div className="mt-3">
+                <div className="order-1 lg:order-2">
+                  <StartCTA className="w-full px-4 sm:w-auto lg:mt-4 lg:px-6" />
+                  <div className="mt-2.5">
                     <GrowthCustomerProof />
                   </div>
                 </div>
-                <div className="order-4 mt-5">
+                <div
+                  className="order-4 mt-5 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-center lg:order-3 lg:mt-5"
+                  data-growth-hero-credentials
+                >
+                  <div className="min-w-0 flex-1">
+                    <TripleSeals />
+                    <p className="mt-2 text-center text-[10px] font-semibold uppercase tracking-[.08em] text-slate-300">
+                      Dreifach TÜV-zertifiziert
+                    </p>
+                  </div>
                   <GrowthExpertWidget />
                 </div>
               </div>
-              <figure className="relative mx-auto w-full max-w-[290px] self-end sm:max-w-[340px] lg:max-w-[370px]">
+              <figure
+                className="mx-auto w-full max-w-[260px] self-start sm:max-w-[300px] lg:max-w-[340px]"
+                data-growth-hero-founders
+              >
                 <img
                   src="/images/robin-felix-wachstumsplan.webp"
                   alt="Robin Nürnberg und Felix Brandt, Gründer von PhysioFreiheit"
                   width={900}
                   height={1021}
                   fetchPriority="high"
-                  className="block h-auto w-full object-contain object-bottom drop-shadow-2xl"
+                  className="mx-auto block h-auto max-h-[340px] w-auto max-w-full object-contain drop-shadow-2xl lg:max-h-[350px]"
                 />
-                <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-deep via-navy-deep/80 to-transparent pb-3 pt-10 text-center text-xs font-medium text-white">
+                <figcaption className="pt-2 text-center text-xs font-medium text-white">
                   Robin Nürnberg & Felix Brandt
                 </figcaption>
               </figure>
