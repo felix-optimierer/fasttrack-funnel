@@ -17,6 +17,7 @@ import { TripleSeals } from "@/components/funnel";
 import { SEO_CONFIG } from "@/lib/seo-config";
 import { usePageView } from "@/hooks/usePageView";
 import { captureGrowthTracking } from "@/lib/wachstumsplan";
+import { GrowthSystemAnimation } from "@/components/GrowthSystemAnimation";
 import {
   GrowthCustomerProof,
   GrowthExpertWidget,
@@ -128,16 +129,6 @@ export default function PraxisWachstumsplan() {
           aria-label="Dein persönlicher Praxis-Wachstumsplan"
           data-growth-hero
         >
-          <div
-            className="pointer-events-none absolute inset-0 -z-10"
-            aria-hidden="true"
-            style={{
-              backgroundImage:
-                "linear-gradient(180deg, rgba(6,15,28,.92) 0%, rgba(6,15,28,.64) 45%, rgba(6,15,28,.24) 100%), linear-gradient(90deg, rgba(6,15,28,.88), transparent 78%), url(/images/praxis-wachstumsplan-hero.webp)",
-              backgroundSize: "cover",
-              backgroundPosition: "center bottom",
-            }}
-          />
           <div className="container max-w-[1240px] pb-6 pt-2 sm:pt-5 lg:pt-5">
             <p className="mb-2 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.13em] text-gold sm:text-xs lg:mb-3">
               <span className="h-1.5 w-1.5 rounded-full bg-gold" />
@@ -155,8 +146,7 @@ export default function PraxisWachstumsplan() {
                 <strong className="font-bold text-white">
                   270 betreuten Praxen
                 </strong>{" "}
-                wissen wir genau was wann zu tun ist.{" "}
-                <br />
+                wissen wir genau was wann zu tun ist. <br />
                 Beantworte ein paar Fragen und erhalte Klarheit mit einem{" "}
                 <strong className="font-bold text-white">
                   persönlichen Wachstumsplan
@@ -171,7 +161,7 @@ export default function PraxisWachstumsplan() {
                 </strong>
               </p>
             </div>
-            <div className="mt-4 grid gap-5 lg:mt-5 lg:grid-cols-[1.35fr_1fr] lg:items-start lg:gap-10">
+            <div className="mt-4 grid gap-5 lg:mt-5 lg:grid-cols-[1.05fr_1.2fr] lg:items-start lg:gap-5">
               <div className="flex flex-col">
                 <ul
                   className="order-3 mt-5 space-y-2 text-sm text-slate-200 lg:order-1 lg:mt-0"
@@ -206,27 +196,14 @@ export default function PraxisWachstumsplan() {
                   <GrowthExpertWidget />
                 </div>
               </div>
-              <figure
-                className="mx-auto w-full max-w-[260px] self-start sm:max-w-[300px] lg:max-w-[340px]"
-                data-growth-hero-founders
+              <div
+                className="mx-auto w-full max-w-[680px] self-start lg:pt-2"
+                data-growth-hero-visual
               >
-                <img
-                  src="/images/robin-felix-wachstumsplan.webp"
-                  alt="Robin Nürnberg und Felix Brandt, Gründer von PhysioFreiheit"
-                  width={900}
-                  height={1021}
-                  fetchPriority="high"
-                  className="mx-auto block h-auto max-h-[340px] w-auto max-w-full object-contain drop-shadow-2xl lg:max-h-[350px]"
-                />
-                <figcaption className="pt-2 text-center text-xs font-medium text-white">
-                  Robin Nürnberg & Felix Brandt
-                </figcaption>
-              </figure>
+                <GrowthSystemAnimation />
+              </div>
             </div>
           </div>
-          <p className="absolute bottom-2 left-3 text-[9px] text-slate-300/75 sm:left-6">
-            Mockup-Vorschau · KI-generiert
-          </p>
         </section>
         <section
           className="container py-9 sm:py-11"

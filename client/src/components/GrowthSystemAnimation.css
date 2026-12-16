@@ -1,0 +1,190 @@
+.growth-system-animation {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.growth-system-animation:focus-visible {
+  outline: 2px solid #e7c468;
+  outline-offset: 5px;
+  border-radius: 12px;
+}
+
+.growth-system-animation svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.growth-system-card {
+  fill: #102239;
+  fill-opacity: 0.6;
+  stroke: #adbfce;
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}
+
+.growth-system-input-title {
+  fill: #f3f5fa;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.growth-system-input-detail {
+  fill: #b9c6d5;
+  font-size: 17px;
+}
+
+.growth-system-wire {
+  fill: none;
+  stroke: #dab760;
+  stroke-opacity: 0.35;
+  stroke-width: 1.5;
+}
+
+.growth-system-packet {
+  fill: none;
+  stroke: #f3d68b;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 9 91;
+  animation: growth-system-flow 3s linear infinite;
+  animation-delay: var(--flow-delay, 0s);
+}
+
+.growth-system-output-packet {
+  stroke: #85dfed;
+  animation-duration: 2.2s;
+}
+
+.growth-system-core-art {
+  transform-origin: 476px 263px;
+  animation: growth-system-core-turn 40s linear infinite;
+}
+
+.growth-system-orbit {
+  transform-origin: 476px 263px;
+}
+
+.growth-system-orbit-gold {
+  animation: growth-system-orbit-turn 16s linear infinite;
+}
+
+.growth-system-orbit-cyan {
+  animation: growth-system-orbit-turn 23s linear infinite reverse;
+}
+
+.growth-system-label {
+  fill: #e7c468;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+.growth-system-plan-heading {
+  fill: #efd183;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.growth-system-plan-card {
+  stroke: #d5b35f;
+  stroke-opacity: 0.55;
+}
+
+.growth-system-lever-label {
+  fill: #efd183;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.growth-system-lever-detail {
+  fill: #f3f5fa;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.growth-system-plan-track {
+  fill: none;
+  stroke: #aec3d6;
+  stroke-opacity: 0.2;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.growth-system-plan-write {
+  fill: none;
+  stroke: #82dfec;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 207;
+  stroke-dashoffset: 0;
+  animation: growth-system-write 8s ease-in-out infinite;
+  animation-delay: var(--write-delay, 0s);
+}
+
+.growth-system-disclosure {
+  fill: #a6b9cb;
+  font-size: 15px;
+}
+
+.growth-system-animation.is-paused * {
+  animation-play-state: paused !important;
+}
+
+@keyframes growth-system-flow {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes growth-system-core-turn {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes growth-system-orbit-turn {
+  from {
+    transform: rotate(-25deg);
+  }
+  to {
+    transform: rotate(335deg);
+  }
+}
+
+/* Only the small writing line is renewed. Cards, logo and text never disappear. */
+@keyframes growth-system-write {
+  0%,
+  4% {
+    stroke-dashoffset: 207;
+  }
+  23%,
+  95% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -207;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .growth-system-animation * {
+    animation: none !important;
+  }
+}
